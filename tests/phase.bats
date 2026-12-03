@@ -45,12 +45,11 @@ ctx() { printf '%s' "$output" | jq -r '.hookSpecificOutput.additionalContext'; }
   [[ "$(ctx)" == *".atlas/csv/plan.md"* ]]
 }
 
-@test "understand with a debug brief points at the debug skill" {
+@test "understand names both the understand and the debug skill" {
   start_design csv understand
-  printf '# Brief\n\n## Cómo se reproduce\n\nrun it\n' > .atlas/csv/BRIEF.md
   run_hook "$HOOK" "{\"source\":\"resume\",\"cwd\":\"$REPO\"}"
+  [[ "$(ctx)" == *"$PLUGIN_ROOT/skills/understand/SKILL.md"* ]]
   [[ "$(ctx)" == *"$PLUGIN_ROOT/skills/debug/SKILL.md"* ]]
-  [[ "$(ctx)" != *"skills/understand/SKILL.md"* ]]
 }
 
 @test "works from a subfolder of the repo" {

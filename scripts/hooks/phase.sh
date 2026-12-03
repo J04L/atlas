@@ -33,12 +33,8 @@ main() {
 
   case "$phase" in
     understand)
-      if grep -qiE '^#+[[:space:]]*Cómo se reproduce' "$root/$design/BRIEF.md" 2>/dev/null; then
-        read_list="\`$plugin/skills/debug/SKILL.md\`"
-      else
-        read_list="\`$plugin/skills/understand/SKILL.md\`"
-      fi
-      read_list="$read_list and \`$design/BRIEF.md\`" ;;
+      read_list="\`$plugin/skills/understand/SKILL.md\` (or \`$plugin/skills/debug/SKILL.md\` if this brief came from \`/atlas:debug\`)"
+      [ -f "$root/$design/BRIEF.md" ] && read_list="$read_list and \`$design/BRIEF.md\`" ;;
     design)  read_list="\`$plugin/skills/design/SKILL.md\` and \`$design/_work.yaml\`" ;;
     plan)    read_list="\`$plugin/skills/plan/SKILL.md\`" ;;
     execute) read_list="\`$plugin/protocols/execute.md\` and \`$design/plan.md\`" ;;
