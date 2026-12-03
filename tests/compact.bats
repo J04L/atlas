@@ -43,12 +43,14 @@ compact() { run_hook "$HOOK" "{\"trigger\":\"auto\",\"cwd\":\"$REPO\",\"hook_eve
   [[ "$output" == "keep the CSV numbers"* ]]
 }
 
-@test "long custom instructions still leave the output under 3000 chars" {
+@test "long custom instructions are repeated whole; atlas's part stays under 3000" {
   start_design csv execute
   long="$(printf 'x%.0s' $(seq 1 4000))"
   compact ",\"custom_instructions\":\"$long\""
-  [ "${#output}" -lt 3000 ]
-  [[ "$output" == *"do not relaunch"* ]]
+  [[ "$output" == "$long"* ]]
+  rest="${output:${#long}}"
+  [ "${#rest}" -lt 3000 ]
+  [[ "$rest" == *"do not relaunch"* ]]
 }
 
 @test "design: parts in progress and missing design_review" {

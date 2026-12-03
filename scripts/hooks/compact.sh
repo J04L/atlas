@@ -13,7 +13,6 @@
 atlas_read_input
 
 MAX=2900
-CUSTOM_MAX=1000
 
 # Prints the value of a top-level key of _work.yaml (first match).
 work_key() {
@@ -53,7 +52,7 @@ live_worktrees() {
 }
 
 main() {
-  local cwd root design topic phase branch custom body list cmode pr
+  local cwd root design topic phase branch body list cmode pr
   cwd="$(atlas_field '.cwd')"
   [ -n "$cwd" ] || cwd="$PWD"
   root="$(atlas_repo_root "$cwd")" || return 0
@@ -67,11 +66,6 @@ main() {
   phase="$(work_key phase)"
   [ -n "$phase" ] || phase="unknown"
   branch="atlas/$topic"
-
-  custom="$(atlas_field '.custom_instructions')"
-  if [ -n "$custom" ]; then
-    printf '%s\n\n' "${custom:0:$CUSTOM_MAX}"
-  fi
 
   printf 'atlas workflow: a design is in progress. Facts read from disk; the summary must carry them verbatim.\n'
   printf -- '- topic: %s\n- phase: %s\n- branch: %s\n- folder: %s/\n' "$topic" "$phase" "$branch" "$design"
@@ -145,8 +139,12 @@ main() {
 }
 
 out="$(main 2>/dev/null)" || out=""
-# Keep the whole output short; the fixed part is far below the cap, so only a
-# very long list can be cut.
+# The cap applies only to atlas's own text; the person's /compact instructions
+# go first, literally and never cut.
 if [ "${#out}" -gt "$MAX" ]; then out="${out:0:$MAX}"; fi
-[ -z "$out" ] || printf '%s\n' "$out"
+if [ -n "$out" ]; then
+  custom="$(atlas_field '.custom_instructions' 2>/dev/null)" || custom=""
+  if [ -n "$custom" ]; then printf '%s\n\n' "$custom"; fi
+  printf '%s\n' "$out"
+fi
 exit 0
