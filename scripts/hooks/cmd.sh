@@ -8,9 +8,13 @@
 #   - rest: the arguments after the subcommand with quotes removed, joined by
 #     single spaces, so `git commit -m "a; b"` gives `-m a; b`. Redirections
 #     (`>out`, `2>&1`) are left out. Tabs and newlines become spaces.
-#   - folder: the -C folders as written, combined like git does (a relative
-#     -C is taken from the previous one); empty without -C. It is not resolved
-#     against [folder]: the caller does that. Variables are not expanded.
+#   - folder: where the call runs, as written: the folders of earlier `cd`
+#     and `pushd` in the same command, then the -C folders, combined like git
+#     does (a relative one is taken from the previous one, an absolute one
+#     starts over); empty without cd or -C. It is not resolved against
+#     [folder]: the caller does that. Variables are not expanded. A cd counts
+#     for the rest of its list, also inside eval, but not after a `&` that
+#     sends it to the background nor outside bash -c. CDPATH is not looked at.
 #   - A git alias (`git config alias.<name>`, looked up in [folder] or the
 #     current folder, plus the -C folder) is replaced by its first word.
 #   Simple commands are read precisely: pieces split by ; && || | & and
@@ -21,25 +25,32 @@
 #   If the command has something this reader cannot read safely (parentheses,
 #   braces, if/for/while/case, functions, $(...), backticks, here-docs, an
 #   unclosed quote, an alias that runs a shell command, an unknown wrapper
-#   option), the first line is a lone `?`; the calls it could still read
-#   follow. The caller decides on the safe side. It always returns 0.
+#   option, a cd it cannot follow: without a folder, `cd -`, popd, a folder
+#   with $ ` * ? [ or ~, in a pipeline, or before ||), the first line is a
+#   lone `?`; the calls it could still read follow. The caller decides on the
+#   safe side. It always returns 0.
 
 atlas_git_calls() {
-  local _ATLAS_UNSAFE=0
+  local _ATLAS_UNSAFE=0 _ATLAS_CDIR_OUT=""
   local -a _ATLAS_CALLS=()
-  _atlas_cmd_scan "${1-}" "${2-}" 0
+  _atlas_cmd_scan "${1-}" "${2-}" 0 ""
   if [ "$_ATLAS_UNSAFE" = 1 ]; then printf '?\n'; fi
   if [ "${#_ATLAS_CALLS[@]}" -gt 0 ]; then printf '%s\n' "${_ATLAS_CALLS[@]}"; fi
   return 0
 }
 
-# Splits <text> into pieces and words; each piece goes to _atlas_cmd_run.
-# The helpers below change the variables of this function (bash dynamic scope).
+# _atlas_cmd_scan <text> <folder> <depth> <cd folder>: splits <text> into
+# pieces and words; each piece goes to _atlas_cmd_run. The helpers below
+# change the variables of this function (bash dynamic scope): cdir is the
+# folder of the cd seen so far, listdir the one where the current list
+# started, psep the separator before the current piece. At the end the cd
+# folder is left in _ATLAS_CDIR_OUT (for eval).
 _atlas_cmd_scan() {
-  local s="$1" folder="$2" depth="$3"
+  local s="$1" folder="$2" depth="$3" cdir="${4-}" listdir="${4-}" psep=";"
   local LC_ALL=C
   local -a words=()
   local word="" inword=0 quoted=0 drop=0 n=${#s} i=0 c nx q
+  _ATLAS_CDIR_OUT="$cdir"
   if [ "$depth" -gt 8 ]; then _ATLAS_UNSAFE=1; return 0; fi
   while [ "$i" -lt "$n" ]; do
     c="${s:i:1}"
@@ -49,7 +60,7 @@ _atlas_cmd_scan() {
         _atlas_cmd_word
         i=$((i + 1)) ;;
       $'\n' | ';')
-        _atlas_cmd_piece
+        _atlas_cmd_piece ';'
         i=$((i + 1)) ;;
       '\')
         if [ "$nx" != $'\n' ]; then word+="$nx"; inword=1; quoted=1; fi
@@ -69,7 +80,7 @@ _atlas_cmd_scan() {
       '$')
         case "$nx" in
           '(')
-            _ATLAS_UNSAFE=1; _atlas_cmd_piece; i=$((i + 2)) ;;
+            _ATLAS_UNSAFE=1; _atlas_cmd_piece ';'; i=$((i + 2)) ;;
           '{')
             _atlas_cmd_param ;;
           "'")
@@ -80,12 +91,12 @@ _atlas_cmd_scan() {
         esac ;;
       '`' | '(' | ')')
         _ATLAS_UNSAFE=1
-        _atlas_cmd_piece
+        _atlas_cmd_piece ';'
         i=$((i + 1)) ;;
       '{' | '}')
         _ATLAS_UNSAFE=1
         if [ "$inword" = 0 ] && [[ -z $nx || $nx == [[:space:]\;\&\|] ]]; then
-          _atlas_cmd_piece
+          _atlas_cmd_piece ';'
         else
           word+="$c"; inword=1
         fi
@@ -98,17 +109,22 @@ _atlas_cmd_scan() {
         fi ;;
       '&')
         case "$nx" in
-          '&' | '|')
-            _atlas_cmd_piece; i=$((i + 2)) ;;
+          '&')
+            _atlas_cmd_piece '&&'; i=$((i + 2)) ;;
+          '|')
+            _atlas_cmd_piece '|'; i=$((i + 2)) ;;
           '>')
             _atlas_cmd_word; drop=1; i=$((i + 2))
             if [ "${s:i:1}" = '>' ]; then i=$((i + 1)); fi ;;
           *)
-            _atlas_cmd_piece; i=$((i + 1)) ;;
+            _atlas_cmd_piece '&'; i=$((i + 1)) ;;
         esac ;;
       '|')
-        _atlas_cmd_piece
-        if [ "$nx" = '|' ] || [ "$nx" = '&' ]; then i=$((i + 2)); else i=$((i + 1)); fi ;;
+        case "$nx" in
+          '|') _atlas_cmd_piece '||'; i=$((i + 2)) ;;
+          '&') _atlas_cmd_piece '|'; i=$((i + 2)) ;;
+          *) _atlas_cmd_piece '|'; i=$((i + 1)) ;;
+        esac ;;
       '<' | '>')
         _atlas_cmd_redirect ;;
       '~')
@@ -122,7 +138,8 @@ _atlas_cmd_scan() {
         word+="$c"; inword=1; i=$((i + 1)) ;;
     esac
   done
-  _atlas_cmd_piece
+  _atlas_cmd_piece ';'
+  _ATLAS_CDIR_OUT="$cdir"
   return 0
 }
 
@@ -135,12 +152,18 @@ _atlas_cmd_word() {
   return 0
 }
 
-# Ends the current piece and reads it.
+# _atlas_cmd_piece <separator that ends it: ; && || | &>: ends the current
+# piece and reads it. A list sent to the background with & runs in a
+# subshell: its cd does not count after the &.
 _atlas_cmd_piece() {
+  local nsep="$1"
   _atlas_cmd_word
   drop=0
   if [ "${#words[@]}" -gt 0 ]; then _atlas_cmd_run "$folder" "$depth" "${words[@]}"; fi
   words=()
+  if [ "$nsep" = '&' ]; then cdir="$listdir"; fi
+  if [ "$nsep" = ';' ] || [ "$nsep" = '&' ]; then listdir="$cdir"; fi
+  psep="$nsep"
   return 0
 }
 
@@ -242,7 +265,7 @@ _atlas_cmd_run() {
       k=$((k + 1)); continue
     fi
     case "$x" in
-      '!') k=$((k + 1)) ;;
+      '!' | builtin) k=$((k + 1)) ;;
       if | then | else | elif | fi | for | while | until | do | done | case | esac | function | select | coproc)
         _ATLAS_UNSAFE=1; k=$((k + 1)) ;;
       env)
@@ -324,18 +347,54 @@ _atlas_cmd_run() {
         esac
       done
       if [ "$found" = 1 ] && [ "$k" -lt "$n" ]; then
-        _atlas_cmd_scan "${w[k]}" "$folder" $((depth + 1))
+        _atlas_cmd_scan "${w[k]}" "$folder" $((depth + 1)) "$cdir"
       else
         _atlas_cmd_hidden "${w[@]:k}"
       fi ;;
     eval)
       if [ "$k" -lt "$n" ]; then
         printf -v joined '%s ' "${w[@]:k}"
-        _atlas_cmd_scan "${joined% }" "$folder" $((depth + 1))
+        _atlas_cmd_scan "${joined% }" "$folder" $((depth + 1)) "$cdir"
+        if [ "$psep" != '|' ] && [ "$nsep" != '|' ]; then cdir="$_ATLAS_CDIR_OUT"; fi
       fi ;;
+    cd | pushd)
+      _atlas_cmd_cd "$x" "${w[@]:k}" ;;
+    popd)
+      _ATLAS_UNSAFE=1 ;;
     *)
       _atlas_cmd_hidden "${w[@]:k}" ;;
   esac
+  return 0
+}
+
+# _atlas_cmd_cd <cd|pushd> <arguments...>: moves cdir like the shell would.
+# What it cannot follow sets _ATLAS_UNSAFE: without a folder (home), `-`,
+# +N/-N, two folders, an unknown option, a folder with $ ` * ? [ or a
+# leading ~ (expansions), a cd in a pipeline (a subshell: it moves nothing),
+# a cd before || (what follows runs only if it failed).
+_atlas_cmd_cd() {
+  local name="$1" d
+  shift
+  if [ "$psep" = '|' ] || [ "$nsep" = '|' ]; then _ATLAS_UNSAFE=1; return 0; fi
+  if [ "$nsep" = '||' ]; then _ATLAS_UNSAFE=1; fi
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --) shift; break ;;
+      -[LPe] | -[LPe][LPe] | -[LPe][LPe][LPe])
+        if [ "$name" != cd ]; then _ATLAS_UNSAFE=1; return 0; fi
+        shift ;;
+      -?*) _ATLAS_UNSAFE=1; return 0 ;;
+      *) break ;;
+    esac
+  done
+  if [ "$#" -ne 1 ]; then _ATLAS_UNSAFE=1; return 0; fi
+  d="$1"
+  case "$d" in
+    '' | - | +[0-9]* | -[0-9]* | '~'* | *[\$\`\*\?\[]*) _ATLAS_UNSAFE=1; return 0 ;;
+  esac
+  if [[ $d == /* ]] || [ -z "$cdir" ]; then cdir="$d"
+  else cdir="${cdir%/}/$d"
+  fi
   return 0
 }
 
@@ -361,7 +420,7 @@ _atlas_cmd_git() {
   local folder="$1"
   shift
   local -a w=("$@") cfg=() rest=() parts=()
-  local k=0 n=$# x dir="" where sub val line seen=" " tries=0
+  local k=0 n=$# x dir="${cdir-}" where sub val line seen=" " tries=0
   while [ "$k" -lt "$n" ]; do
     x="${w[k]}"
     case "$x" in
