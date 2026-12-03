@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Lists the current criteria (cN) and instructions (iN) of a design folder.
+# Usage: atlas-criteria [folder]   (default: current folder)
+set -euo pipefail
+
+dir="${1:-.}"
+work="$dir/_work.yaml"
+if [ ! -f "$work" ]; then
+  echo "atlas-criteria: no _work.yaml in $dir" >&2
+  exit 1
+fi
+
+# Names of closed parts, in _work.yaml order.
+parts=$(awk '
+  /^parts:[[:space:]]*$/ { inparts = 1; next }
+  inparts && /^[^[:space:]#]/ { inparts = 0 }
+  inparts && /^  [^[:space:]#][^:]*:[[:space:]]*$/ {
+    name = $1; sub(/:$/, "", name); next
+  }
+  inparts && name != "" && /^    status:[[:space:]]*/ {
+    s = $0; sub(/^    status:[[:space:]]*/, "", s); sub(/[[:space:]]+$/, "", s)
+    gsub(/^["\x27]|["\x27]$/, "", s)
+    if (s == "closed") print name
+  }
+' "$work")
+
+for part in $parts; do
+  file="$dir/$part.md"
+  [ -f "$file" ] || continue
+  awk -v nn="${part:0:2}" '
+    /^```/ { fence = !fence; cur = 0; next }
+    fence { next }
+    /^- [ci][0-9]+\. / {
+      line = $0
+      id = substr(line, 3); sub(/\..*/, "", id)
+      text = substr(line, 3 + length(id) + 2)
+      if (text ~ /^\(/) { cur = 0; next }
+      print nn " " id ": " text
+      cur = 1
+      next
+    }
+    /^[ ]+/ { if (cur) print "  " substr($0, match($0, /[^ ]/)) ; next }
+    { cur = 0 }
+  ' "$file"
+done
