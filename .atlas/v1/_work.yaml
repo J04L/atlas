@@ -1,0 +1,34 @@
+# Estado del diseño y esqueleto de partes. Vive en la rama con el resto del diseño; el merge de /atlas:close lo deja fuera de main.
+phase: design
+design_review: hecha 2026-12-03
+parts:
+  00-init:
+    status: closed
+    what: "/atlas:init: prepara y comprueba el proyecto una vez (atlas.json, .gitignore, herramientas, rama principal). Se puede relanzar."
+  01-understand:
+    status: closed
+    what: "Entender qué se quiere y por qué, hasta poder contarlo con nuestras palabras. Deja BRIEF.md."
+  02-design:
+    status: closed
+    what: "Dibujar el diseño parte por parte en la rama de la feature, en .atlas/<tema>/."
+  03-plan:
+    status: closed
+    what: "Convertir el diseño en un plan, que se aprueba con el diálogo de plan mode de Claude Code."
+  04-execute:
+    status: closed
+    what: "No es una fase aparte: el detalle de cómo se ejecuta el plan (agentes, modelos, paralelismo, qué pasa si algo falla). Sin comando: el botón de plan mode."
+  05-review:
+    status: closed
+    what: "¿Hace lo acordado? atlas:reviewer contra el diseño; los tests ya pasaron en cada commit y cada junta."
+  06-close:
+    status: closed
+    what: "Comprobar que se puede cerrar y hacer el merge sin el diseño, directo o tras un PR, según el proyecto."
+  07-guardrails:
+    status: closed
+    what: "Hooks y .claude/atlas.json: formato al editar, check y tests antes de cada commit, aprobación de push y merge. Sin comando."
+  08-packaging:
+    status: closed
+    what: "El plugin, cómo se instala y el estilo de escritura de todas las skills. Sin comando."
+  09-debugging:
+    status: closed
+    what: "Cuando algo falla: el protocolo que lee el implementador y el comando /atlas:debug, que entiende un error que trae la persona y deja un brief."
