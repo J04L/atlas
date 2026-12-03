@@ -139,6 +139,23 @@ calls() {
   [ -z "$output" ]
 }
 
+@test "an unknown wrapper before git gives ? first" {
+  calls 'timeout 60 git commit -m x'
+  [ "${lines[0]}" = "?" ]
+  calls 'sudo git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'xargs git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'zsh -c "git commit"'
+  [ "${lines[0]}" = "?" ]
+  calls 'ls | xargs /usr/bin/git add'
+  [ "${lines[0]}" = "?" ]
+  calls 'git log --grep commit'
+  [ "$output" = $'log\t\t--grep commit' ]
+  calls 'echo hello'
+  [ -z "$output" ]
+}
+
 @test "commands without git give nothing and status 0" {
   calls 'ls -la'
   [ "$status" -eq 0 ]

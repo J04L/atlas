@@ -325,13 +325,34 @@ _atlas_cmd_run() {
       done
       if [ "$found" = 1 ] && [ "$k" -lt "$n" ]; then
         _atlas_cmd_scan "${w[k]}" "$folder" $((depth + 1))
+      else
+        _atlas_cmd_hidden "${w[@]:k}"
       fi ;;
     eval)
       if [ "$k" -lt "$n" ]; then
         printf -v joined '%s ' "${w[@]:k}"
         _atlas_cmd_scan "${joined% }" "$folder" $((depth + 1))
       fi ;;
+    *)
+      _atlas_cmd_hidden "${w[@]:k}" ;;
   esac
+  return 0
+}
+
+# An unknown command word followed by the word `git` (timeout 60 git, sudo
+# git, xargs git; also inside a quoted argument, as in zsh -c "git commit")
+# may run git: that cannot be read. Costs a `?` for echo "use git".
+_atlas_cmd_hidden() {
+  local x t
+  local -a toks
+  for x in "$@"; do
+    read -r -d '' -a toks <<< "${x//[;&|()]/ }" || true
+    for t in "${toks[@]}"; do
+      case "$t" in
+        git | */git) _ATLAS_UNSAFE=1; return 0 ;;
+      esac
+    done
+  done
   return 0
 }
 
