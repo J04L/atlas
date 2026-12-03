@@ -64,3 +64,43 @@ atlas_in_worktree() {
   gd="$(cd "$gd" && pwd -P)"
   [ "$gd" != "$cd_" ]
 }
+
+# Prints an extended regex for a skip glob: ** crosses folders, * and ? do not.
+atlas_glob_regex() {
+  local g="$1" re="" c i=0 n
+  local LC_ALL=C
+  g="${g#./}"
+  g="${g%/}"
+  n=${#g}
+  while [ "$i" -lt "$n" ]; do
+    c="${g:i:1}"
+    if [ "$c" = '*' ] && [ "${g:i+1:1}" = '*' ]; then
+      if [ "${g:i+2:1}" = / ]; then
+        re+='(.*/)?'; i=$((i + 3))
+      else
+        re+='.*'; i=$((i + 2))
+      fi
+      continue
+    fi
+    case "$c" in
+      '*') re+='[^/]*' ;;
+      '?') re+='[^/]' ;;
+      '[')
+        local inner="${g:i+1}"
+        if [[ $inner == *']'* ]]; then
+          inner="${inner%%]*}"
+          i=$((i + ${#inner} + 2))
+          case "$inner" in '!'*) inner="^${inner#!}" ;; esac
+          re+="[$inner]"
+          continue
+        fi
+        re+='\[' ;;
+      '.' | '+' | '(' | ')' | '|' | '^' | '$' | '{' | '}' | ']' | '\')
+        re+="\\$c" ;;
+      *) re+="$c" ;;
+    esac
+    i=$((i + 1))
+  done
+  # A glob that names a folder also covers what is inside it.
+  printf '^%s(/.*)?$\n' "$re"
+}
