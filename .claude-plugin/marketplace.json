@@ -1,5 +1,6 @@
 {
   "name": "atlas",
+  "description": "Marketplace for atlas, a Claude Code workflow that takes a feature from understanding to merge.",
   "owner": { "name": "J04L" },
   "plugins": [
     {
