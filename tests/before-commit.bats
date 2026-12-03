@@ -147,6 +147,14 @@ change_src() {
   [ -e "$REPO/ran" ]
 }
 
+@test "cd into the repo before the commit, with cwd outside it: checks that repo" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  hook "cd '$REPO' && git commit -m x" "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 0 ]
+  [ -e "$REPO/ran" ]
+}
+
 @test "commit from a subfolder: checks the repo root" {
   design_with '{"test": "touch ran"}'
   change_src

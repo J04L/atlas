@@ -68,6 +68,15 @@ merge_without_design() {
   asks
 }
 
+@test "a push after cd into the atlas repo asks, from a folder without atlas" {
+  merge_without_design
+  mkdir "$BATS_TEST_TMPDIR/plain"
+  json="$(jq -nc --arg d "$BATS_TEST_TMPDIR/plain" --arg c "cd '$REPO' && git push origin main" \
+    '{tool_name: "Bash", cwd: $d, tool_input: {command: $c}}')"
+  run_hook "$HOOK" "$json"
+  asks
+}
+
 @test "pushing atlas/<topic> does not ask" {
   git switch -q atlas/x
   bash_hook 'git push -u origin atlas/x'

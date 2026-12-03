@@ -104,6 +104,53 @@ calls() {
   [ "${lines[0]}" = "?" ]
 }
 
+@test "a cd before git gives its folder, combined with later cd and -C" {
+  calls 'cd sub && git commit -m x'
+  [ "$output" = $'commit\tsub\t-m x' ]
+  calls 'cd /abs && cd rel && git -C x push origin main'
+  [ "$output" = $'push\t/abs/rel/x\torigin main' ]
+  calls 'cd a; cd /b; git -C /c commit'
+  [ "$output" = $'commit\t/c\t' ]
+  calls 'pushd sub && git commit'
+  [ "$output" = $'commit\tsub\t' ]
+  calls 'command cd -P "my dir" && git commit'
+  [ "$output" = $'commit\tmy dir\t' ]
+  calls 'git status; cd sub; git commit'
+  [ "${lines[0]}" = $'status\t\t' ]
+  [ "${lines[1]}" = $'commit\tsub\t' ]
+}
+
+@test "a cd in eval stays; in bash -c or in the background it does not" {
+  calls 'eval cd sub && git commit'
+  [ "$output" = $'commit\tsub\t' ]
+  calls 'bash -c "cd sub && git commit" && git push'
+  [ "${lines[0]}" = $'commit\tsub\t' ]
+  [ "${lines[1]}" = $'push\t\t' ]
+  calls 'cd a && git commit & git push'
+  [ "${lines[0]}" = $'commit\ta\t' ]
+  [ "${lines[1]}" = $'push\t\t' ]
+}
+
+@test "a cd it cannot follow gives ? first" {
+  calls 'cd "$d" && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'cd && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'cd - && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'cd a* && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'cd a b && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'popd && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'cd sub | cat && git commit'
+  [ "${lines[0]}" = "?" ]
+  calls 'cd sub || exit 1; git commit'
+  [ "${lines[0]}" = "?" ]
+  [ "${lines[1]}" = $'commit\tsub\t' ]
+}
+
 @test "git log --grep commit is a log, not a commit" {
   calls 'git log --grep commit'
   [ "$output" = $'log\t\t--grep commit' ]
