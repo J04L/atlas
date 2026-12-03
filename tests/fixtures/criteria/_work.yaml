@@ -1,0 +1,11 @@
+phase: design
+parts:
+  00-a:
+    status: closed
+    what: "first"
+  01-b:
+    status: closed
+    what: "second"
+  02-c:
+    status: draft
+    what: "third"
