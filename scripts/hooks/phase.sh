@@ -12,7 +12,7 @@
 atlas_read_input
 
 main() {
-  local cwd source root design topic phase plugin read_list msg warn=""
+  local cwd source root design topic phase plugin read_list msg warn="" rootnote=""
   cwd="$(atlas_field '.cwd')"
   [ -n "$cwd" ] || cwd="$PWD"
   source="$(atlas_field '.source')"
@@ -42,7 +42,11 @@ main() {
     close)   read_list="\`$plugin/skills/close/SKILL.md\`" ;;
     *)       read_list="\`$design/_work.yaml\` (unknown phase)" ;;
   esac
-  msg="atlas: topic \`$topic\`, phase \`${phase:-unknown}\`. Read $read_list before continuing."
+  case "$phase" in
+    understand|design|plan|execute|review|close)
+      rootnote=" In those files, \`\${CLAUDE_PLUGIN_ROOT}\` stands for \`$plugin\`." ;;
+  esac
+  msg="atlas: topic \`$topic\`, phase \`${phase:-unknown}\`. Read $read_list before continuing.$rootnote"
 
   if [ "$source" = startup ]; then
     command -v jq >/dev/null 2>&1 || warn="$warn Warning: \`jq\` is not installed; install it (e.g. \`sudo apt install jq\` or \`brew install jq\`)."

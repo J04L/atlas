@@ -117,3 +117,10 @@ ctx() { printf '%s' "$output" | jq -r '.hookSpecificOutput.additionalContext'; }
   run_hook "$HOOK" "not json"
   [ "$status" -eq 0 ]
 }
+
+@test "reminder says what CLAUDE_PLUGIN_ROOT stands for" {
+  start_design csv execute
+  run_hook "$HOOK" "{\"source\":\"resume\",\"cwd\":\"$REPO\"}"
+  [ "$status" -eq 0 ]
+  [[ "$(ctx)" == *'${CLAUDE_PLUGIN_ROOT}'*"$PLUGIN_ROOT"* ]]
+}
