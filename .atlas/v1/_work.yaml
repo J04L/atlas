@@ -1,6 +1,7 @@
 # Estado del diseño y esqueleto de partes. Vive en la rama con el resto del diseño; el merge de /atlas:close lo deja fuera de main.
 phase: review
 design_review: hecha 2026-12-03
+review: hecha 2026-12-04
 parts:
   00-init:
     status: closed
