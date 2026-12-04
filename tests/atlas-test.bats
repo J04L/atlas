@@ -71,6 +71,18 @@ setup() {
   [ ! -e ran-marker ]
 }
 
+@test "the limit is one budget for waiting on prepare and for the tests" {
+  write_atlas_json '{"check": null, "test": "sleep 5"}'
+  mkdir -p .git/atlas
+  echo running > .git/atlas/prepare
+  (sleep 2; echo ok > .git/atlas/prepare) &
+  start=$SECONDS
+  ATLAS_TEST_LIMIT=4 run --separate-stderr "$T"
+  [ "$status" -ne 0 ]
+  [ $((SECONDS - start)) -lt 5 ]
+  [[ "$stderr" == *"took longer than"* ]]
+}
+
 @test "works from a subfolder, running at the root" {
   write_atlas_json '{"check": null, "test": "echo here >> out"}'
   mkdir -p sub/dir
