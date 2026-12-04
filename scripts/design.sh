@@ -42,6 +42,9 @@ cmd_new() {
   [ -n "$base" ] || die "cannot read 'base' from .claude/atlas.json"
 
   git fetch -q origin || die "git fetch origin failed"
+  if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+    die "branch $branch already exists on origin (probably started on another computer); 'design.sh list' shows it. The branch was not switched." 1
+  fi
   git rev-parse --verify -q "origin/$base" >/dev/null || die "origin/$base does not exist"
 
   local prev

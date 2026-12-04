@@ -79,6 +79,21 @@ commit_config() {
   [ "$status" -ne 0 ]
 }
 
+@test "new refuses when the branch exists only on origin" {
+  commit_config '{"base": "main", "check": null, "test": "true"}'
+  local other="$BATS_TEST_TMPDIR/other"
+  git clone -q "$(git remote get-url origin)" "$other"
+  git -C "$other" checkout -q -b atlas/exportar-csv
+  git -C "$other" commit -q --allow-empty -m "otro ordenador"
+  git -C "$other" push -q origin atlas/exportar-csv
+  before="$(git rev-parse --abbrev-ref HEAD)"
+  run --separate-stderr "$D" new 'Exportar CSV'
+  [ "$status" -eq 1 ]
+  [ "$(git rev-parse --abbrev-ref HEAD)" = "$before" ]
+  ! git show-ref --verify --quiet refs/heads/atlas/exportar-csv
+  [[ "$stderr" == *origin* ]]
+}
+
 @test "list shows only branches with a tracked design folder" {
   commit_config '{"base": "main", "check": null, "test": "true"}'
   git checkout -q -b atlas/a
