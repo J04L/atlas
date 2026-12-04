@@ -1,0 +1,8 @@
+{
+  "name": "atlas",
+  "version": "0.1.0",
+  "description": "A structured design-plan-execute-review workflow for Claude Code.",
+  "author": { "name": "J04L" },
+  "repository": "https://github.com/J04L/atlas",
+  "engines": { "claude-code": ">=2.1.330" }
+}

@@ -1,0 +1,39 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/phase.sh\"" } ] }
+    ],
+    "PreCompact": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/compact.sh\"" } ] }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "^atlas:implementer$",
+        "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/prepare-worktree.sh\"" } ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/before-commit.sh\"", "timeout": 600, "onFailure": "block" },
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/approval.sh\"", "onFailure": "block" }
+        ]
+      },
+      {
+        "matcher": "Read|Bash",
+        "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/use-plugin.sh\"" } ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/copy-plan.sh\"" } ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/format.sh\"" } ]
+      }
+    ]
+  }
+}

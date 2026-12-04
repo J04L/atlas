@@ -1,0 +1,10 @@
+{
+  "base": "main",
+  "install": "npm ci",
+  "test": "bash tests/run.sh",
+  "check": "bash tests/check.sh",
+  "format": null,
+  "skip": [],
+  "parallel": true,
+  "close": "merge"
+}
