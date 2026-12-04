@@ -22,17 +22,16 @@ test_cmd="$(jq -r '.test // empty' "$config")"
 
 # Worktree preparation (written by another hook): wait while it is running.
 prepare="$(git rev-parse --absolute-git-dir)/atlas/prepare"
-waited=0
+started=$SECONDS
 while [ -f "$prepare" ]; do
   state="$(cat "$prepare" 2>/dev/null)"
   case "$state" in
     running)
-      if [ "$waited" -ge "$LIMIT" ]; then
+      if [ $((SECONDS - started)) -ge "$LIMIT" ]; then
         echo "atlas-test: worktree preparation took longer than $LIMIT s" >&2
         exit 1
       fi
       sleep 1
-      waited=$((waited + 1))
       ;;
     ok) break ;;
     failed*)
@@ -54,7 +53,10 @@ check="$1"; testc="$2"; shift 2
 if [ -n "$check" ]; then eval "$check" || exit $?; fi
 if [ -n "$testc" ]; then eval "$testc \"\$@\"" || exit $?; fi
 '
-timeout "$LIMIT" bash -c "$script" _ "$check" "$test_cmd" "$@"
+# One budget: the time spent waiting for the preparation counts too.
+remaining=$((LIMIT - (SECONDS - started)))
+[ "$remaining" -lt 1 ] && remaining=1
+timeout "$remaining" bash -c "$script" _ "$check" "$test_cmd" "$@"
 rc=$?
 if [ "$rc" -eq 124 ]; then
   echo "atlas-test: check and test took longer than $LIMIT s ($((LIMIT / 60)) minutes)" >&2
