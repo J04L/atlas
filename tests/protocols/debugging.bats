@@ -32,3 +32,13 @@ proto() { printf '%s\n' "$PLUGIN_ROOT/protocols/debugging.md"; }
   [ -f "$(proto)" ]
   grep -qF 'pregunta' "$(proto)"
 }
+
+@test "debugging: every see \"…\" below names a heading in the file" {
+  [ -f "$(proto)" ]
+  names="$(grep -oE 'see "[^"]+" below' "$(proto)" | sed -E 's/^see "(.*)" below$/\1/' | sort -u)"
+  [ -n "$names" ] || return 0
+  headings="$(sed -nE 's/^#+ +//p' "$(proto)")"
+  while read -r n; do
+    grep -qxF -- "$n" <<<"$headings" || { echo "no heading: $n"; false; }
+  done <<<"$names"
+}

@@ -4,13 +4,13 @@ atlas is a Claude Code plugin for a team of one: a person and their agent take a
 
 | Command | What it does |
 | --- | --- |
-| `/atlas:init` | Sets up and checks a project |
-| `/atlas:understand` | Understands the code before changing it |
-| `/atlas:design` | Designs the feature |
-| `/atlas:plan` | Turns the design into a plan and runs it |
-| `/atlas:review` | Reviews the result |
-| `/atlas:close` | Merges and closes the work |
-| `/atlas:debug` | Finds the cause of a bug |
+| `/atlas:init` | Checks and sets up a project for atlas, once per project |
+| `/atlas:understand` | A conversation to understand what you want and why; it ends in a `BRIEF.md` you confirm |
+| `/atlas:design` | Turns the `BRIEF.md` into a design, one part at a time, in `.atlas/<topic>/` |
+| `/atlas:plan` | Turns the design into a plan you approve in plan mode, then runs it |
+| `/atlas:review` | Checks that the result does what was agreed |
+| `/atlas:close` | Merges the work into main, leaving the design out, and closes it |
+| `/atlas:debug` | Instead of `/atlas:understand`, for a bug you bring: finds its cause and writes a `BRIEF.md`; it does not fix it |
 
 ## Requirements
 

@@ -25,3 +25,9 @@ setup() {
     grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
   done
 }
+
+@test "close skill: says what to do with each state of the merger" {
+  for s in 'hecha con dudas' 'bloqueada' 'git merge --abort'; do
+    grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
+  done
+}

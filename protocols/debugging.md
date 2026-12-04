@@ -21,7 +21,7 @@ Do this before touching any code. A failure that is not the code's cannot be fix
 | A shared resource | it only fails while another task runs in parallel, or the error names a resource another task uses (a database, a port, a folder) | stop: come back with `Estado: pregunta` and do not touch the code (see below) |
 | A flaky test | it sometimes passes and sometimes fails when you run it again, with no change | find its cause (see below); do not disable or skip it without the person's yes |
 
-To tell them apart, run the failing test alone, then run it a few times in a row. A test that fails alone, every time, with an error in the code, is the code's. One that passes and fails by turns is flaky. One that fails only when the whole suite runs may be left in a bad state by another test: see "A test that breaks another" below.
+To tell them apart, run the failing test alone, then run it a few times in a row. A test that fails alone, every time, with an error in the code, is the code's. One that passes and fails by turns is flaky. One that fails only when the whole suite runs may be left in a bad state by another test: see the reference file `debugging/polluting-test.md`.
 
 ### The environment
 
