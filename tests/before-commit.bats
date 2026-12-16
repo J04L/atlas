@@ -155,6 +155,21 @@ change_src() {
   [ -e "$REPO/ran" ]
 }
 
+@test "a folder with a $ or a ~ written as text is that folder" {
+  mv "$REPO" "$BATS_TEST_TMPDIR/a\$b"
+  REPO="$BATS_TEST_TMPDIR/a\$b"
+  cd "$REPO"
+  design_with '{"test": "touch ran"}'
+  change_src
+  hook "cd 'a\$b' && git commit -m x" "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 0 ]
+  [ -e "$REPO/ran" ]
+  rm ran
+  HOME="$BATS_TEST_TMPDIR" hook 'cd ~/a\$b && git commit -m x' /
+  [ "$status" -eq 0 ]
+  [ -e "$REPO/ran" ]
+}
+
 @test "commit from a subfolder: checks the repo root" {
   design_with '{"test": "touch ran"}'
   change_src
@@ -198,7 +213,9 @@ change_src() {
     'sleep 1 & git commit -m x'
     'if [ -f a ]; then git commit -m x; fi'
     'timeout 60 git commit -m x'
-    '(cd a && git log --grep commit)'
+    'cd "$x" && git commit -m x'
+    'git -C "$x" commit -m x'
+    'bash -c "git commit -m x'
   )
   for f in "${forms[@]}"; do
     rm -f ran
@@ -218,6 +235,9 @@ change_src() {
     'echo $(date)'
     'echo `date`'
     'git log --grep commit'
+    '(cd a && git log --grep commit)'
+    'cd "$x" && git log --grep commit'
+    'grep -rn "git commit" src/'
     './scripts/release.sh'
     'git status'
   )
