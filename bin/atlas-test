@@ -46,6 +46,18 @@ while [ -f "$prepare" ]; do
   esac
 done
 
+# The project's commands run without atlas's git wrapper and its setting, which
+# can come in the environment (a Claude session, a git hook): their result must
+# not depend on where atlas-test was started. The rest of the environment stays.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)"
+if [ -n "$here" ] && [ -f "$here/control/path.sh" ]; then
+  # shellcheck source=../control/path.sh
+  . "$here/control/path.sh"
+  PATH="$(atlas_path_without_control "$PATH")"
+  export PATH
+  atlas_remove_setting
+fi
+
 cd "$root" || exit 1
 
 script='
