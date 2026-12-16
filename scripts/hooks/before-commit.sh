@@ -36,33 +36,33 @@ command_text="$(atlas_field '.tool_input.command')"
 cwd="$(atlas_field '.cwd')"
 [ -n "$cwd" ] || cwd="$PWD"
 
-# Folders whose repo the commit touches (as written; resolved below).
+# Folders whose repo the commit touches (as written; resolved below). One that
+# the reader does not know (`?`) counts as the session's, and so does a command
+# it could not read to the end, if it has the words git and commit.
 folders=()
-unsafe=0
+unread=0
 while IFS= read -r line; do
   [ -n "$line" ] || continue
-  if [ "$line" = "?" ]; then unsafe=1; continue; fi
+  if [ "$line" = "?" ]; then unread=1; continue; fi
   sub="${line%%$'\t'*}"
   rest="${line#*$'\t'}"
   dir="${rest%%$'\t'*}"
+  if [ "$dir" = "?" ]; then dir=""; fi
   if [ "$sub" = commit ]; then folders+=("$dir"); fi
 done < <(atlas_git_calls "$command_text" "$cwd")
 
-if [ "$unsafe" = 1 ] &&
+if [ "$unread" = 1 ] &&
   printf '%s' "$command_text" | grep -qw git &&
   printf '%s' "$command_text" | grep -qw commit; then
   folders+=("")
 fi
 [ "${#folders[@]}" -gt 0 ] || exit 0
 
-# Resolves a -C folder against cwd; what cannot be read stays on cwd.
+# Resolves a folder given by the reader against cwd.
 resolve_folder() {
   local d="$1"
   case "$d" in
     "") printf '%s\n' "$cwd" ;;
-    *'$'* | *'`'*) printf '%s\n' "$cwd" ;;
-    '~') printf '%s\n' "$HOME" ;;
-    '~/'*) printf '%s\n' "$HOME/${d#'~/'}" ;;
     /*) printf '%s\n' "$d" ;;
     *) printf '%s\n' "$cwd/$d" ;;
   esac
