@@ -4,7 +4,21 @@
 # the whole project and block the commit if they fail.
 # Exit 0 lets the command run; exit 2 blocks it, with the reason on stderr.
 # When unsure whether the command commits, it runs the tests. Outside a design
-# it never blocks anything.
+# it blocks nothing, except in an atlas project (the repo of the session's
+# folder has .claude/atlas.json), where it also blocks, before running any
+# test, when it cannot know where a commit happens:
+#   - a commit whose folder is unknown (a variable, $(...), `cd -`, a cd that
+#     may not have run): the whole command is blocked, even if other commits in
+#     it are fine, and the message asks to repeat it with the folder written
+#     out (`git -C /path/to/repo commit ...` or `cd /path/to/repo && git commit
+#     ...`), with no variables;
+#   - a command that cannot be read to the end (an open quote, too many nested
+#     levels) with the words git and commit: blocked, asking for a simpler one;
+#   - without jq, an input with the word `commit`, design or not: blocked, and
+#     the message says jq is missing and how to install it.
+# In a session outside an atlas project all of these go through. With the
+# folder known, the tests run in that folder's repo if it has a design in
+# progress, and if not the commit goes through.
 
 HOOK_DIR="$(dirname "${BASH_SOURCE[0]}")"
 source "$HOOK_DIR/lib.sh"
@@ -14,15 +28,20 @@ TAIL_LINES=200
 
 atlas_read_input
 
+# Is the session's folder in an atlas project? Only looks at the file.
+session_is_atlas() {
+  local root
+  root="$(atlas_repo_root "$1")" || return 1
+  [ -n "$root" ] && [ -f "$root/.claude/atlas.json" ]
+}
+
 # Without jq the command and cwd cannot be read: decide on the raw text.
 if [ "$ATLAS_HAS_JQ" != 1 ]; then
-  root="$(atlas_repo_root "$PWD")" || exit 0
-  [ -n "$root" ] || exit 0
-  [ -n "$(atlas_design_dir "$root")" ] || exit 0
+  session_is_atlas "$PWD" || exit 0
   case "$ATLAS_RAW" in
     *commit*)
       {
-        echo "atlas: this repo has a design in progress, and the commit guard needs jq to read the command, so the commit was blocked."
+        echo "atlas: commit blocked. The commit guard needs jq to read the command, and jq is not installed."
         echo "Install jq (Debian/Ubuntu: sudo apt install jq; macOS: brew install jq) and try again."
       } >&2
       exit 2
@@ -36,10 +55,9 @@ command_text="$(atlas_field '.tool_input.command')"
 cwd="$(atlas_field '.cwd')"
 [ -n "$cwd" ] || cwd="$PWD"
 
-# Folders whose repo the commit touches (as written; resolved below). One that
-# the reader does not know (`?`) counts as the session's, and so does a command
-# it could not read to the end, if it has the words git and commit.
+# Folders whose repo the commit touches (as written; resolved below).
 folders=()
+unknown=0
 unread=0
 while IFS= read -r line; do
   [ -n "$line" ] || continue
@@ -47,14 +65,32 @@ while IFS= read -r line; do
   sub="${line%%$'\t'*}"
   rest="${line#*$'\t'}"
   dir="${rest%%$'\t'*}"
-  if [ "$dir" = "?" ]; then dir=""; fi
-  if [ "$sub" = commit ]; then folders+=("$dir"); fi
+  if [ "$sub" = commit ]; then
+    if [ "$dir" = "?" ]; then unknown=1; else folders+=("$dir"); fi
+  fi
 done < <(atlas_git_calls "$command_text" "$cwd")
 
+unreadable=0
 if [ "$unread" = 1 ] &&
   printf '%s' "$command_text" | grep -qw git &&
   printf '%s' "$command_text" | grep -qw commit; then
-  folders+=("")
+  unreadable=1
+fi
+
+# Decided before running any test, and only in an atlas project.
+if { [ "$unknown" = 1 ] || [ "$unreadable" = 1 ]; } && session_is_atlas "$cwd"; then
+  if [ "$unknown" = 1 ]; then
+    {
+      echo "atlas: commit blocked. The guard cannot tell in which folder this command commits (it uses a variable, a substitution, cd - or a cd that may not run), so it cannot run the tests of the right repo."
+      echo "Repeat the command with the folder written out as it is, with no variables: git -C /path/to/repo commit ... or cd /path/to/repo && git commit ..."
+    } >&2
+  else
+    {
+      echo "atlas: commit blocked. The guard could not read this command to the end (an open quote or too many nested levels), so it cannot tell in which folder it commits."
+      echo "Repeat it as a simpler command, with the folder written out: git -C /path/to/repo commit ... or cd /path/to/repo && git commit ..."
+    } >&2
+  fi
+  exit 2
 fi
 [ "${#folders[@]}" -gt 0 ] || exit 0
 
