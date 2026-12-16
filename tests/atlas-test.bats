@@ -183,13 +183,15 @@ inner_script() {
   f="$BATS_TEST_TMPDIR/inner.bats"
   printf '%s\n' \
     '@test "x" {' \
-    '  load helpers/common' \
-    '  load helpers/control' \
+    "  load \"$PLUGIN_ROOT/tests/helpers/common\"" \
+    "  load \"$PLUGIN_ROOT/tests/helpers/control\"" \
     '  [ "$(command -v git)" != "$PLUGIN_ROOT/control/bin/git" ]' \
     '  with_control' \
     '  [ "$(command -v git)" = "$PLUGIN_ROOT/control/bin/git" ]' \
-    '}' > "$PLUGIN_ROOT/tests/zz_tmp_inner.bats"
-  PATH="$PLUGIN_ROOT/control/bin:$PATH" run bats "$PLUGIN_ROOT/tests/zz_tmp_inner.bats"
-  rm -f "$PLUGIN_ROOT/tests/zz_tmp_inner.bats"
+    '}' > "$f"
+  before="$(ls "$PLUGIN_ROOT/tests")"
+  PATH="$PLUGIN_ROOT/control/bin:$PATH" run bats "$f"
   [ "$status" -eq 0 ]
+  [ "$(ls "$PLUGIN_ROOT/tests")" = "$before" ]
+  [ ! -e "$PLUGIN_ROOT/tests/zz_tmp_inner.bats" ]
 }
