@@ -131,7 +131,7 @@ The design lives in the repo, on the work branch `atlas/<topic>`, in `.atlas/<to
 - when a part closes or reopens;
 - when the final review ends, with `design_review`.
 
-The skeleton and `phase: design` travel with the first of those commits. Commit only files of `.atlas/<topic>/`: the before-commit hook runs the whole test suite before a commit that touches anything else, and skips it for one that only touches the design. Push with `git push`: `/atlas:understand` already pushed the branch with `-u`, so it goes to its own branch (if it has no upstream yet, `git push -u origin atlas/<topic>`). atlas's approval hook does not ask for this push, since it only asks about what goes to the main branch; whether Claude Code asks for permission depends on the person's permission mode.
+The skeleton and `phase: design` travel with the first of those commits. Commit only files of `.atlas/<topic>/`: the before-commit hook runs the whole test suite before a commit that touches anything else, and skips it for one that only touches the design. Push with `git push`: `/atlas:understand` already pushed the branch with `-u`, so it goes to its own branch (if it has no upstream yet, `git push -u origin atlas/<topic>`). atlas's approval hook does not ask about work on the feature's branch, so it does not ask for this push; it asks only when a command carries the mark `ATLAS_TO_MAIN`, which is what takes a feature into the main branch. Whether Claude Code asks for permission depends on the person's permission mode.
 
 ## What you do and do not do
 
