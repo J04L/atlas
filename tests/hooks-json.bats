@@ -57,8 +57,16 @@ check() { # event script matcher
   [ "$output" = "approval.sh,before-commit.sh" ]
 }
 
-@test "eight hooks, scripts exist and are executable" {
-  [ "$(jq '[.hooks[][] | .hooks[]] | length' "$(F)")" = 8 ]
+@test "git-control: SessionStart, no matcher, no onFailure" {
+  j=$(entry SessionStart git-control)
+  [ -n "$j" ]
+  [ "$(jq -r '.matcher' <<<"$j")" = null ]
+  [ "$(jq 'has("onFailure")' <<<"$j")" = false ]
+  [ "$(jq -r '.command' <<<"$j")" = "\"\${CLAUDE_PLUGIN_ROOT}/scripts/hooks/git-control.sh\"" ]
+}
+
+@test "nine hooks, scripts exist and are executable" {
+  [ "$(jq '[.hooks[][] | .hooks[]] | length' "$(F)")" = 9 ]
   for s in $(jq -r '.hooks[][] | .hooks[] | .command | split("/") | last | rtrimstr("\"")' "$(F)"); do
     [ -x "$PLUGIN_ROOT/scripts/hooks/$s" ]
   done
