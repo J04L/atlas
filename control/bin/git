@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Runs in place of git: its folder goes first in PATH for Claude's commands. It
+# always ends up calling the real git with the same arguments. In a repo that
+# uses atlas (.claude/atlas.json), and only for orders that can move branches, it
+# calls it with core.hooksPath pointing to atlas's hooks (control/hooks/), which
+# run atlas's checks and then the project's own hooks.
+#
+# The setting goes in the environment and for that order alone. It is not put in
+# the orders that only ask, because tools that install hooks ask git where they
+# go and would write them in the plugin's folder.
+#
+# Receives: git's arguments. Passes to the hooks, so that they do not have to ask
+# git for it, the folder of the project's hooks in ATLAS_PROJECT_HOOKS and the
+# root of the worktree where the order was given in ATLAS_PROJECT_ROOT.
+# Returns: what git returns; 127 if there is no real git in PATH; 1 if the folder
+# of atlas's hooks is damaged and cannot be put back.
+#
+# The variables start with atlas_ because assigning to one that came in the
+# environment would change it for git and for the hooks.
+
+# Every client-side hook of git (`git help hooks`), between slashes, which cannot
+# be part of a file name. It is here and not taken from the folder because it is
+# what the folder is repaired from. The server-side ones are left out: they
+# belong to the repo that receives a push.
+atlas_hook_names="/applypatch-msg/pre-applypatch/post-applypatch/pre-commit/pre-merge-commit\
+/prepare-commit-msg/commit-msg/post-commit/pre-rebase/post-checkout/post-merge/pre-push\
+/reference-transaction/pre-auto-gc/post-rewrite/sendemail-validate/p4-changelist\
+/p4-prepare-changelist/p4-post-changelist/p4-pre-submit/post-index-change/"
+
+# Sets atlas_file to the file that a path leads to through its links.
+atlas_follow_links() {
+  local target
+  atlas_file="$1"
+  while [ -L "$atlas_file" ]; do
+    target="$(readlink "$atlas_file")" || return 0
+    case "$target" in
+      /*) atlas_file="$target" ;;
+      *) atlas_file="${atlas_file%/*}/$target" ;;
+    esac
+  done
+}
+
+# Sets atlas_git to the first git in PATH that is not an atlas wrapper. A link to
+# a wrapper counts as one: calling it would come back here without end.
+atlas_find_git() {
+  local rest="$PATH:" dir
+  while [ -n "$rest" ]; do
+    dir="${rest%%:*}"
+    rest="${rest#*:}"
+    dir="${dir:-.}"
+    [ -f "$dir/git" ] && [ -x "$dir/git" ] || continue
+    atlas_is_control_dir "$dir" && continue
+    atlas_follow_links "$dir/git"
+    atlas_is_control_dir "${atlas_file%/*}" && continue
+    atlas_git="$dir/git"
+    return 0
+  done
+  return 1
+}
+
+# Leaves control/hooks/ as it has to be: every hook of the list, equal to the
+# stub, and nothing else. Two orders can do it at once, so each file is written
+# outside the folder and renamed: nobody finds one half written.
+atlas_restore_hooks() {
+  local hooks="$atlas_control/hooks" stub="" file name text new rest
+  { IFS= read -r -d '' stub < "$atlas_control/stub"; } 2>/dev/null
+  [ -n "$stub" ] || return 1
+  [ -d "$hooks" ] || mkdir -p "$hooks" || return 1
+  for file in "$hooks"/* "$hooks"/.[!.]* "$hooks"/..?*; do
+    [ -e "$file" ] || [ -L "$file" ] || continue
+    case "$atlas_hook_names" in
+      */"${file##*/}"/*) ;;
+      *) rm -rf -- "$file" || return 1 ;;
+    esac
+  done
+  rest="${atlas_hook_names#/}"
+  while [ -n "$rest" ]; do
+    name="${rest%%/*}"
+    rest="${rest#*/}"
+    file="$hooks/$name"
+    if [ -f "$file" ] && [ -x "$file" ] && [ ! -L "$file" ]; then
+      text=""
+      { IFS= read -r -d '' text < "$file"; } 2>/dev/null
+      [ "$text" != "$stub" ] || continue
+    fi
+    new="$atlas_control/.$name.$$"
+    # mv would put the file inside a folder instead of replacing it.
+    if [ -d "$file" ]; then rm -rf -- "$file"; fi
+    if ! { printf '%s' "$stub" > "$new" && chmod 755 "$new" && mv -f "$new" "$file"; }; then
+      rm -f "$new"
+      return 1
+    fi
+  done
+}
+
+atlas_follow_links "${BASH_SOURCE[0]}"
+case "$atlas_file" in */*) ;; *) atlas_file="./$atlas_file" ;; esac
+atlas_control="$(CDPATH='' cd "${atlas_file%/*}/.." && pwd)"
+. "$atlas_control/path.sh"
+
+# An order that git itself launched (an alias, rebase --exec) can bring the
+# setting of the order above it, maybe of another repo.
+atlas_remove_setting
+
+if ! atlas_find_git; then
+  echo "atlas: git not found in PATH" >&2
+  exit 127
+fi
+
+# The order is the first argument that is not a global option. The options before
+# it are kept, because they also say which repo it is about.
+atlas_order=""
+atlas_globals=()
+atlas_value=0
+for atlas_arg in "$@"; do
+  if [ "$atlas_value" -eq 1 ]; then
+    atlas_value=0
+  else
+    case "$atlas_arg" in
+      -C | -c | --git-dir | --work-tree | --namespace | --exec-path | --config-env | --attr-source) atlas_value=1 ;;
+      -*) ;;
+      *) atlas_order="$atlas_arg"; break ;;
+    esac
+  fi
+  atlas_globals+=("$atlas_arg")
+done
+
+case "$atlas_order" in
+  '' | config | rev-parse | lfs | init | clone | status | log | diff | show | ls-files | ls-tree | ls-remote | \
+    cat-file | rev-list | for-each-ref | merge-base | describe | blame | grep | shortlog | archive | check-ignore | \
+    remote | tag | add | stash | help | version)
+    exec "$atlas_git" "$@"
+    ;;
+esac
+
+# In this order, because outside a work tree (inside .git) the second one fails
+# after the first has been printed.
+atlas_common=""
+atlas_root=""
+{
+  IFS= read -r atlas_common
+  IFS= read -r atlas_root
+} < <("$atlas_git" ${atlas_globals[@]+"${atlas_globals[@]}"} rev-parse --path-format=absolute \
+  --git-common-dir --show-toplevel 2>/dev/null)
+
+# The main folder of the repo counts too: with --git-dir, or from inside .git,
+# git does not give it as the root.
+if [ -z "$atlas_common" ] || {
+  [ ! -f "$atlas_root/.claude/atlas.json" ] && [ ! -f "${atlas_common%/.git}/.claude/atlas.json" ]
+}; then
+  exec "$atlas_git" "$@"
+fi
+
+# With a count that is not a number git stops by itself and says why.
+atlas_count="${GIT_CONFIG_COUNT:-0}"
+case "$atlas_count" in *[!0-9]*) exec "$atlas_git" "$@" ;; esac
+atlas_count=$((10#$atlas_count))
+
+if ! atlas_restore_hooks; then
+  echo "atlas: git $atlas_order was not run, because atlas's hooks in $atlas_control/hooks are damaged and could not be put back. Reinstall the atlas plugin." >&2
+  exit 1
+fi
+
+# As it is written in the configuration, without making it absolute: a relative
+# one depends on the worktree, and only the hook knows which one it is.
+if ! ATLAS_PROJECT_HOOKS="$("$atlas_git" ${atlas_globals[@]+"${atlas_globals[@]}"} config --type=path --get core.hooksPath 2>/dev/null)"; then
+  ATLAS_PROJECT_HOOKS="$atlas_common/hooks"
+fi
+export ATLAS_PROJECT_HOOKS ATLAS_PROJECT_ROOT="$atlas_root"
+
+# After what was already there: the last value is the one that counts.
+export "GIT_CONFIG_KEY_$atlas_count=core.hooksPath" "GIT_CONFIG_VALUE_$atlas_count=$atlas_control/hooks"
+export GIT_CONFIG_COUNT=$((atlas_count + 1))
+exec "$atlas_git" "$@"
