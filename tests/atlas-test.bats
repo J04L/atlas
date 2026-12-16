@@ -97,3 +97,101 @@ setup() {
   [ "$status" -ne 0 ]
   [[ "$stderr" == *"/atlas:init"* ]]
 }
+
+# --- without atlas's git wrapper ---------------------------------------------
+
+# A script that creates a repo with atlas.json and its own hooks, commits in
+# .atlas/ and pushes to main of its own bare remote.
+inner_script() {
+  local s="$BATS_TEST_TMPDIR/inner.sh"
+  printf '%s\n' \
+    'set -e' \
+    'echo "git=$(command -v git)" > "$OUT/which"' \
+    'w="$OUT/w"; rm -rf "$w"; mkdir -p "$w"' \
+    'git init -q --bare "$w/remote.git"' \
+    'git init -q -b main "$w/r"; cd "$w/r"' \
+    'git config user.name X; git config user.email x@example.com' \
+    'git remote add origin "$w/remote.git"' \
+    'mkdir -p .claude .git/hooks .atlas/t' \
+    'echo "{}" > .claude/atlas.json' \
+    'for h in pre-commit pre-push; do printf "#!/bin/sh\necho ran >> \"$OUT/$h\"\n" > .git/hooks/$h; chmod +x .git/hooks/$h; done' \
+    'echo x > .atlas/t/BRIEF.md; git add .' \
+    'git commit -q -m one' \
+    'git push -q origin main' > "$s"
+  echo "$s"
+}
+
+@test "test command runs without the wrapper: own hooks once, real git" {
+  load helpers/control
+  export OUT="$BATS_TEST_TMPDIR/out"; mkdir -p "$OUT"
+  s="$(inner_script)"
+  write_atlas_json "{\"check\": null, \"test\": \"bash $s\"}"
+  with_control
+  run "$T"
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$OUT/pre-commit")" -eq 1 ]
+  [ "$(wc -l < "$OUT/pre-push")" -eq 1 ]
+  ! grep -q "$PLUGIN_ROOT/control" "$OUT/which"
+}
+
+@test "check command runs without the wrapper: own hooks once, real git" {
+  load helpers/control
+  export OUT="$BATS_TEST_TMPDIR/out"; mkdir -p "$OUT"
+  s="$(inner_script)"
+  write_atlas_json "{\"check\": \"bash $s\", \"test\": null}"
+  with_control
+  run "$T"
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$OUT/pre-commit")" -eq 1 ]
+  [ "$(wc -l < "$OUT/pre-push")" -eq 1 ]
+  ! grep -q "$PLUGIN_ROOT/control" "$OUT/which"
+}
+
+@test "atlas's setting is removed and the others stay" {
+  export GIT_CONFIG_COUNT=2
+  export GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=Otra
+  export GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1="$PLUGIN_ROOT/control/hooks"
+  write_atlas_json '{"check": null, "test": "git config user.name > out; git config core.hooksPath >> out; echo $GIT_CONFIG_COUNT >> out"}'
+  run "$T"
+  [ "$status" -eq 0 ]
+  [ "$(sed -n 1p out)" = "Otra" ]
+  [ "$(sed -n 2p out)" = "1" ]
+}
+
+@test "a core.hooksPath that is not atlas's is kept" {
+  export GIT_CONFIG_COUNT=1
+  export GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$BATS_TEST_TMPDIR/mine"
+  write_atlas_json '{"check": null, "test": "git config core.hooksPath > out"}'
+  run "$T"
+  [ "$status" -eq 0 ]
+  [ "$(cat out)" = "$BATS_TEST_TMPDIR/mine" ]
+}
+
+@test "two wrapper folders are taken out of PATH, the rest keeps its order" {
+  load helpers/control
+  cp -R "$PLUGIN_ROOT/control" "$BATS_TEST_TMPDIR/ctl"
+  mkdir -p "$BATS_TEST_TMPDIR/a" "$BATS_TEST_TMPDIR/b"
+  PATH="$BATS_TEST_TMPDIR/a:$PLUGIN_ROOT/control/bin:$BATS_TEST_TMPDIR/b:$BATS_TEST_TMPDIR/ctl/bin:$PATH"
+  write_atlas_json '{"check": null, "test": "echo \"$PATH\" > out"}'
+  expected="$BATS_TEST_TMPDIR/a:$BATS_TEST_TMPDIR/b:${PATH#*"$BATS_TEST_TMPDIR/ctl/bin:"}"
+  run "$T"
+  [ "$status" -eq 0 ]
+  [ "$(cat out)" = "$expected" ]
+}
+
+@test "common.bash takes the wrapper out of PATH and with_control puts it back" {
+  f="$BATS_TEST_TMPDIR/inner.bats"
+  printf '%s\n' \
+    '@test "x" {' \
+    "  load \"$PLUGIN_ROOT/tests/helpers/common\"" \
+    "  load \"$PLUGIN_ROOT/tests/helpers/control\"" \
+    '  [ "$(command -v git)" != "$PLUGIN_ROOT/control/bin/git" ]' \
+    '  with_control' \
+    '  [ "$(command -v git)" = "$PLUGIN_ROOT/control/bin/git" ]' \
+    '}' > "$f"
+  before="$(ls "$PLUGIN_ROOT/tests")"
+  PATH="$PLUGIN_ROOT/control/bin:$PATH" run bats "$f"
+  [ "$status" -eq 0 ]
+  [ "$(ls "$PLUGIN_ROOT/tests")" = "$before" ]
+  [ ! -e "$PLUGIN_ROOT/tests/zz_tmp_inner.bats" ]
+}

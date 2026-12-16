@@ -3,6 +3,17 @@
 PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export PLUGIN_ROOT
 
+# The suite gives the same inside a Claude session as outside it: without atlas's
+# git wrapper in PATH and without its setting. with_control puts the wrapper back
+# for the tests that need it.
+if [ -f "$PLUGIN_ROOT/control/path.sh" ]; then
+  . "$PLUGIN_ROOT/control/path.sh"
+  PATH="$(atlas_path_without_control "$PATH")"
+  export PATH
+  atlas_remove_setting
+  hash -r
+fi
+
 make_repo() {
   local base="${BATS_TEST_TMPDIR:?}"
   export GIT_CONFIG_GLOBAL="$base/gitconfig"
