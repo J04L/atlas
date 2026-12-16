@@ -11,6 +11,7 @@ It is a file of the plugin, and not the end of `/atlas:plan`, so that it survive
 - At most 3 tasks at once. With `"parallel": false` in `.claude/atlas.json`, one at a time. A task that depends on another is launched after that other one is merged.
 - You merge each finished task: merge its `worktree-agent-<id>` branch into `atlas/<topic>`, `install` if the dependencies changed, migrations, `atlas-test`, remove the worktree, delete the branch, push. On a conflict: abort, remove the worktree, mark the branch as left in `run`, and it is scenario 2.
 - A return with `pregunta` or `bloqueada` means something does not fit: understand it first, then classify it into one of three scenarios with two questions.
+- No agent puts `ATLAS_TO_MAIN` on its own account; see "What does not reach the main branch".
 - You do not write the project's code; temporary tests in `.atlas/tmp/` are fine.
 - After compacting, relaunch nothing: the subagents are still working. In a new session or on another computer, follow "Resuming in a new session or on another computer".
 - When every task is done and merged, tell the person, with what is left in "Para la revisión", and that the next step is `/atlas:review`.
@@ -94,7 +95,7 @@ There is no reviewer per task: the tests and the hook before each commit check t
 
 ## Merging a finished task
 
-When a task comes back done, alone or in parallel, merge it in the project folder, on `atlas/<topic>`. You do not ask the person for permission: this does not go to the main branch, which is the only thing atlas's approval hook asks about.
+When a task comes back done, alone or in parallel, merge it in the project folder, on `atlas/<topic>`. You do not ask the person for permission: this stays on the feature's branch, and atlas's approval hook does not ask about work there. It asks only when a command carries the mark `ATLAS_TO_MAIN`, which is what takes a feature into the main branch. Claude Code's own permission mode is a separate thing and still applies.
 
 1. **Merge** its branch: `git merge worktree-agent-<id>` (the branch Claude Code reports with the return; `git worktree list` shows it too).
 2. **On a conflict**, undo the merge with `git merge --abort`, remove the task's worktree (its branch, with the task's commit, stays), write in `run` that the branch is left, commit, push, and treat it as scenario 2. Do not resolve the conflict yourself: two tasks touched the same thing, so the plan was wrong to put them in parallel, and resolving it would be writing code and hiding the plan's mistake.
@@ -198,6 +199,12 @@ run:
 The keys and values of `_work.yaml` (`phase`, `run`…) stay as they are; the reason can be in the person's language.
 
 **Commits and pushes.** The implementer commits when it finishes its task. You commit when you merge and when you add something to `run` or remove it. Push `atlas/<topic>` after every merge and after every commit of yours, so the other computer is always up to date. Commits in `.atlas/` alone do not run the tests in the hook before each commit; merges do not go through it at all, which is why you run `atlas-test` yourself after merging.
+
+## What does not reach the main branch
+
+Git hooks of atlas stop whatever would take the feature into the main branch, locally or on the remote. An order gets through only with the mark `ATLAS_TO_MAIN=1` right before `git`, and the approval hook then asks the person. The mark is the person's decision made visible, so no agent puts it on its own account. Only `/atlas:close` uses it, or you when the person asks you to put something in the main branch. If a git hook of atlas stops an order, its message explains why: read it before repeating anything, because repeating the order, or finding another way, is how a design ends up in the main branch.
+
+Do not use `git push --no-verify`, `git -c core.hooksPath=...`, `gh pr merge`, or git by its path (`/usr/bin/git`). Each skips the controls that keep the design out of the main branch. If a hook of the project prevents a push, tell the person: it is theirs to decide, not something to get around.
 
 ## You do not write the project's code
 
