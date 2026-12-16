@@ -1,8 +1,9 @@
 phase: design
+design_review: hecha 2026-12-16
 parts:
   01-control-git:
     status: closed
-    what: "El control en git: un hook pre-push de git, activado al empezar la sesión, que bloquea el push que lleva el diseño a la rama principal"
+    what: "El control en git: un hook pre-push de git, activado por un envoltorio de git en el PATH, que bloquea el push que lleva el diseño a la rama principal"
   02-aviso:
     status: closed
     what: "Cuándo y cómo pregunta atlas (approval.sh): la marca que lo provoca y el control de git sobre la rama principal local"
