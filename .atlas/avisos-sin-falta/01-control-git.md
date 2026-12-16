@@ -11,14 +11,14 @@ Un hook `pre-push` de git bloquea el push que lleva el diseño (`.atlas/`) a la 
 
 **Los hooks del proyecto.** `core.hooksPath` sustituye a todos los hooks de git del proyecto, así que la carpeta de atlas tiene un fichero por cada hook de cliente, y cada uno llama al del proyecto, esté donde esté (`.git/hooks`, husky o el `core.hooksPath` que tenga el repo). Los hooks de servidor no están en la carpeta: git no pasa estas variables al repo que recibe el push (probado).
 
-**Lo que no cubre.** `git push --no-verify` se lo salta, y `pre-push` no ve los merges locales: los dos van en 02. Lo que se hace en la web de GitHub queda fuera, como en la v1.
+**Lo que no cubre.** `git push --no-verify` se lo salta, y `pre-push` no ve los merges locales: los dos se tratan en 02, que añade otro control en la misma carpeta. Lo que se hace en la web de GitHub queda fuera, como en la v1.
 
 ## Criterios
-- c1. Dada una rama con commits que tocan `.atlas/`, cuando se hace push a `atlas/<tema>`, entonces sube sin que atlas diga nada, también si el commit se hizo en la misma orden con el mensaje en un heredoc.
+- c1. Dada una rama con commits que tocan `.atlas/`, cuando se hace push a `atlas/<tema>`, entonces sube sin que el control diga nada, también si el commit se hizo en la misma orden con el mensaje en un heredoc.
   No debe: bloquear ni avisar en un push a una rama que no es la principal.
 - c2. Dados commits que tocan `.atlas/` y que la rama principal no tiene en el remoto, cuando se hace push a la rama principal, entonces git lo bloquea, el remoto no cambia y el mensaje dice qué se ha parado y cómo seguir. Vale igual con la rama en una variable (`git push origin HEAD:$rama`), con `git -C "$x"`, desde un script y en un worktree.
   No debe: dejarlo pasar porque esos commits ya estén en otra rama del remoto.
-- c3. Dados commits que no tocan `.atlas/`, o que sí lo tocan pero la rama principal ya los tiene en el remoto, cuando se hace push a la rama principal, entonces sube sin que atlas diga nada.
+- c3. Dados commits que no tocan `.atlas/`, o que sí lo tocan pero la rama principal ya los tiene en el remoto, cuando se hace push a la rama principal, entonces sube sin que el control diga nada.
 - c4. Dado el push de c2 con la marca que define 02, cuando se ejecuta, entonces el control lo deja pasar.
 - c5. Dado un push a la rama principal en el que no se puede comparar con el commit del remoto, cuando se ejecuta, entonces se bloquea y el mensaje dice que hay que hacer `git fetch`.
   No debe: dejarlo pasar por no saberlo.
@@ -32,6 +32,8 @@ Un hook `pre-push` de git bloquea el push que lleva el diseño (`.atlas/`) a la 
 - c11. Dada una sesión que empieza en un proyecto con `.claude/atlas.json`, cuando corre el hook de inicio, entonces `CLAUDE_ENV_FILE` recibe las variables que apuntan `core.hooksPath` a la carpeta del plugin. Si la sesión empieza en un proyecto sin ese fichero, no escribe nada.
 - c12. Dado un entorno que ya trae `GIT_CONFIG_COUNT` con otros ajustes, cuando corre el hook de inicio, entonces los conserva y añade el suyo detrás.
   No debe: añadirlo dos veces si el hook corre de nuevo en la misma sesión (al retomar o al compactar).
+- c13. Dada la suite del proyecto lanzada con `atlas-test` desde una sesión con el control activo, cuando un test crea su propio repo de git, hace commit y push, entonces git se comporta como en la terminal de la persona: sin los hooks de atlas.
+  No debe: quitar otros ajustes que el entorno traiga en `GIT_CONFIG_COUNT`.
 
 ## Instrucciones
 - i1. `skills/init/SKILL.md`: al terminar, dice a la persona que abra una sesión nueva antes de seguir, porque el control de los push se activa al empezar la sesión y en la actual aún no protege.
@@ -41,6 +43,7 @@ Un hook `pre-push` de git bloquea el push que lleva el diseño (`.atlas/`) a la 
 - 2026-12-16: quien decide si un push lleva el diseño a la rama principal es git, con un hook `pre-push`. Se descartó mejorar el lector de órdenes (`cmd.sh`), porque nunca sabrá lo que vale una variable ni lo que hace un script: seguiría preguntando sin falta unas veces y callando otras.
 - 2026-12-16: el control se activa con variables de entorno al empezar la sesión, no con `git config` en el repo. Porque así no hay nada que instalar ni que quitar en cada proyecto y ordenador, y los push de la persona desde su terminal no cambian.
 - 2026-12-16: se activa solo en proyectos con `.claude/atlas.json`. Porque sustituye a los hooks de git, y un fallo de atlas no debe afectar a repos que no lo usan. Cuesta tener que abrir una sesión nueva después de `/atlas:init`.
-- 2026-12-16: en los push no se pregunta a la persona por no saber a qué rama van, y en esto deja de valer el punto del brief que lo pedía con el ejemplo `git push origin "$rama"`. Porque el brief suponía que se lee el texto de la orden, donde no se ve lo que vale la variable, y git ya conoce la rama: si es la de trabajo pasa, y si lleva el diseño a la principal se bloquea (c1, c2). Las dudas que quedan (falta `jq`, no se puede comparar con el remoto) se bloquean con la explicación, porque las arregla Claude y el objetivo es no interrumpir (c5, c6). Para los merges, ese punto del brief sigue valiendo (02).
+- 2026-12-16: en los push no se pregunta a la persona por no saber a qué rama van, y en esto deja de valer el punto del brief que lo pedía con el ejemplo `git push origin "$rama"`. Porque el brief suponía que se lee el texto de la orden, donde no se ve lo que vale la variable, y git ya conoce la rama: si es la de trabajo pasa, y si lleva el diseño a la principal se bloquea (c1, c2). Las dudas que quedan (falta `jq`, no se puede comparar con el remoto) se bloquean con la explicación, porque las arregla Claude y el objetivo es no interrumpir (c5, c6). En los merges pasa lo mismo (02).
 - 2026-12-16: se acepta que, si la carpeta del plugin desaparece con una sesión abierta, dejen de correr los hooks de git hasta la sesión siguiente. Porque solo pasa si se borra la versión instalada mientras se trabaja, y se avisa en el README.
 - 2026-12-16: se encadenan todos los hooks de cliente, aunque cada uno cueste unos milisegundos (medido: unos 25 ms más por commit, nada en `git status`). Porque un hook del proyecto que falte en la lista dejaría de ejecutarse sin aviso.
+- 2026-12-16: `atlas-test` quita las variables del control antes de lanzar la suite. Porque las heredan todos los procesos, y un test que crea repos de git daría otro resultado dentro de una sesión de Claude que en CI; la propia suite de atlas crea repos con `.atlas/` y hace push a su rama principal.

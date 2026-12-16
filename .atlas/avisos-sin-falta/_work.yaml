@@ -1,11 +1,11 @@
 phase: design
 parts:
   01-control-git:
-    status: closed
+    status: draft
     what: "El control en git: un hook pre-push de git, activado al empezar la sesión, que bloquea el push que lleva el diseño a la rama principal"
   02-aviso:
-    status: in_progress
-    what: "Cuándo y cómo pregunta atlas (approval.sh): la marca para subir a la rama principal y los merges locales"
+    status: closed
+    what: "Cuándo y cómo pregunta atlas (approval.sh): la marca que lo provoca y el control de git sobre la rama principal local"
   03-commit:
-    status: pending
+    status: in_progress
     what: "El control de antes del commit (before-commit.sh): qué hace cuando no sabe en qué carpeta se hace el commit (#9)"
