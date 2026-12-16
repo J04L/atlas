@@ -31,3 +31,27 @@ setup() {
     grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
   done
 }
+
+@test "close skill: the merge commit and the push of main carry the mark" {
+  for s in 'ATLAS_TO_MAIN=1 git commit' 'ATLAS_TO_MAIN=1 git push origin <base>'; do
+    grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
+  done
+}
+
+@test "close skill: says how to undo when the person says no" {
+  for s in 'git merge --abort' 'git reset --keep origin/<base>'; do
+    grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
+  done
+}
+
+@test "close skill: names the orders that skip the controls" {
+  for s in '--no-verify' 'core.hooksPath' 'gh pr merge' '/usr/bin/git'; do
+    grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
+  done
+}
+
+@test "close skill: no longer says what the old hooks did" {
+  for s in 'the approval hook looks at the branch before anything runs' 'runs `atlas-test` on this commit'; do
+    if grep -qF -- "$s" "$FILE"; then echo "still there: $s"; false; fi
+  done
+}
