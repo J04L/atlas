@@ -1,7 +1,7 @@
 phase: design
 parts:
   01-control-git:
-    status: draft
+    status: closed
     what: "El control en git: un hook pre-push de git, activado al empezar la sesión, que bloquea el push que lleva el diseño a la rama principal"
   02-aviso:
     status: closed
