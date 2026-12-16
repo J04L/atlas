@@ -34,49 +34,6 @@ silent() {
   [ -z "$output" ]
 }
 
-# Merges atlas/x into main leaving the design out, as /atlas:close does.
-merge_without_design() {
-  git merge -q --no-ff --no-commit atlas/x
-  git rm -r -q -f .atlas/x
-  git commit -q -m m
-}
-
-@test "on main, merging a branch with .atlas/ asks" {
-  bash_hook 'git merge --no-ff atlas/x'
-  asks
-}
-
-@test "pushing to main commits that touch .atlas/ asks, also behind a merge that left it out" {
-  merge_without_design
-  bash_hook 'git push origin main'
-  asks
-  bash_hook 'git push'
-  asks
-  bash_hook 'ls && git push origin main'
-  asks
-  bash_hook 'git push origin HEAD:main'
-  asks
-  bash_hook 'git push origin +main:refs/heads/main'
-  asks
-}
-
-@test "a push or merge through git -C into the atlas repo asks" {
-  merge_without_design
-  cd "$BATS_TEST_TMPDIR"
-  json="$(jq -nc --arg d "$BATS_TEST_TMPDIR" '{tool_name: "Bash", cwd: $d, tool_input: {command: "git -C repo push origin main"}}')"
-  run_hook "$HOOK" "$json"
-  asks
-}
-
-@test "a push after cd into the atlas repo asks, from a folder without atlas" {
-  merge_without_design
-  mkdir "$BATS_TEST_TMPDIR/plain"
-  json="$(jq -nc --arg d "$BATS_TEST_TMPDIR/plain" --arg c "cd '$REPO' && git push origin main" \
-    '{tool_name: "Bash", cwd: $d, tool_input: {command: $c}}')"
-  run_hook "$HOOK" "$json"
-  asks
-}
-
 @test "pushing atlas/<topic> does not ask" {
   git switch -q atlas/x
   bash_hook 'git push -u origin atlas/x'
@@ -91,22 +48,6 @@ merge_without_design() {
   bash_hook 'git merge worktree-agent-1'
   silent
   bash_hook 'git merge main'
-  silent
-}
-
-@test "a command that changes branch before the merge asks" {
-  git switch -q atlas/x
-  bash_hook 'git switch main && git merge atlas/x'
-  asks
-  bash_hook 'git checkout main; git push origin main'
-  asks
-}
-
-@test "a command it cannot read safely asks only if it mentions push or merge" {
-  git switch -q atlas/x
-  bash_hook '(git push origin atlas/x)'
-  asks
-  bash_hook '(git status)'
   silent
 }
 
@@ -131,26 +72,62 @@ merge_without_design() {
   silent
 }
 
-@test "a repo without .claude/atlas.json never asks, with or without jq" {
-  git rm -q .claude/atlas.json
-  git commit -q -m "no atlas"
-  git merge -q --no-ff atlas/x -m m
-  bash_hook 'git push origin main'
-  silent
-  bash_hook 'git merge --no-ff atlas/x'
-  silent
-  run bash -c 'printf "%s" "$2" | PATH="$3" bash "$1"' _ "$HOOK" \
-    "{\"cwd\":\"$REPO\",\"tool_input\":{\"command\":\"git push origin main\"}}" "$(path_without jq)"
-  silent
+
+# nojq_hook '<command>': same input, but with a PATH that has no jq.
+nojq_hook() {
+  local json
+  json="$(jq -nc --arg c "$1" --arg d "$REPO" \
+    '{hook_event_name: "PreToolUse", tool_name: "Bash", cwd: $d, tool_input: {command: $c}}')"
+  run bash -c 'printf "%s" "$2" | PATH="$3" bash "$1"' _ "$HOOK" "$json" "$(path_without jq)"
 }
 
-@test "without jq, in an atlas project, push or merge in the input asks and names jq" {
-  nojq="$(path_without jq)"
-  run bash -c 'printf "%s" "$2" | PATH="$3" bash "$1"' _ "$HOOK" \
-    "{\"cwd\":\"$REPO\",\"tool_input\":{\"command\":\"git push origin atlas/x\"}}" "$nojq"
+takes_feature_to_main() {
   asks
-  [[ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == *jq* ]]
-  run bash -c 'printf "%s" "$2" | PATH="$3" bash "$1"' _ "$HOOK" \
-    "{\"cwd\":\"$REPO\",\"tool_input\":{\"command\":\"git status\"}}" "$nojq"
-  silent
+  [[ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == *"feature into the main branch"* ]]
+}
+
+@test "with the mark ATLAS_TO_MAIN it asks and says it takes a feature to main" {
+  bash_hook 'ATLAS_TO_MAIN=1 git push origin main'
+  takes_feature_to_main
+  bash_hook 'export ATLAS_TO_MAIN=1; git push'
+  takes_feature_to_main
+  bash_hook 'ATLAS_TO_MAIN="1" git commit -m x'
+  takes_feature_to_main
+  bash_hook $'cat <<\'EOF\'\nbody\nEOF\nATLAS_TO_MAIN=1 git commit'
+  takes_feature_to_main
+}
+
+@test "without jq, with the mark it asks and prints valid JSON" {
+  local c
+  for c in 'ATLAS_TO_MAIN=1 git push origin main' 'export ATLAS_TO_MAIN=1; git push' \
+    'ATLAS_TO_MAIN="1" git commit -m x' $'cat <<\'EOF\'\nbody "q" \\ x\nEOF\nATLAS_TO_MAIN=1 git commit'; do
+    nojq_hook "$c"
+    takes_feature_to_main
+  done
+}
+
+@test "without the mark it never asks, with or without jq, on main or atlas/x" {
+  local c
+  local -a cmds=(
+    'git push origin main'
+    'git merge atlas/x'
+    '(git push origin atlas/x)'
+    'git switch main && git merge atlas/x'
+    'git checkout -- f && git push'
+    $'cat <<\'EOF\'\nsalida de emergencia\nEOF'
+    $'git commit -m "$(cat <<\'EOF\'\nsalida de emergencia, merge y push\nEOF\n)" && git push'
+    'echo $(date)'
+  )
+  for c in "${cmds[@]}"; do
+    git switch -q main
+    bash_hook "$c"
+    silent
+    nojq_hook "$c"
+    silent
+    git switch -q atlas/x
+    bash_hook "$c"
+    silent
+    nojq_hook "$c"
+    silent
+  done
 }
