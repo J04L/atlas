@@ -1,5 +1,16 @@
 {
   "worktree": {
     "baseRef": "head"
+  },
+  "extraKnownMarketplaces": {
+    "atlas": {
+      "source": {
+        "source": "github",
+        "repo": "J04L/atlas"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "atlas@atlas": true
   }
 }
