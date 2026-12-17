@@ -1,4 +1,4 @@
-phase: execute
+phase: review
 design_review: hecha 2026-12-16
 parts:
   01-control-git:
