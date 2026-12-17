@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# One of atlas's git hooks: runs ../hook.sh, which does the work. Every file of
+# control/hooks/ is a copy of control/stub; change that one, because the git
+# wrapper puts back any copy that differs.
+. "${0%/*}/../hook.sh"

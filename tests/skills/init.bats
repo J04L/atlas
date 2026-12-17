@@ -22,3 +22,10 @@ setup() {
     grep -qF -- "$s" <<<"$body" || { echo "missing in body: $s"; false; }
   done
 }
+
+@test "init: checks git 2.31 and no longer says only designs in progress are blocked" {
+  f="$PLUGIN_ROOT/skills/init/SKILL.md"
+  grep -qF '2.31' "$f"
+  grep -qF 'git --version' "$f"
+  ! grep -qF 'while a design is in progress, they block commits' "$f"
+}

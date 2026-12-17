@@ -23,3 +23,11 @@ setup() {
   run grep -nF 'CLAUDE_PLUGIN_ROOT' "$FILE"
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
+
+@test "execute protocol: ATLAS_TO_MAIN and the bypasses that are not used" {
+  for s in 'ATLAS_TO_MAIN' '--no-verify' 'core.hooksPath' 'gh pr merge' '/usr/bin/git'; do
+    grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
+  done
+  ! grep -qF 'only asks about what goes to the main branch' "$FILE"
+  ! grep -qF "the only thing atlas's approval hook asks about" "$FILE"
+}

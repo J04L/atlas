@@ -94,7 +94,7 @@ If the person corrects something, change the brief and ask them to read it again
 ## With the yes
 
 1. Commit `BRIEF.md` and `_work.yaml` (only files of `.atlas/<topic>/`, so the before-commit hook does not need to run the suite).
-2. Push the branch. The first time, with `git push -u origin atlas/<topic>`: the branch was created without tracking the main branch, and `-u` makes it track its own branch on `origin`, so that from then on a bare `git push` always goes to `atlas/<topic>` and never to the main branch. The brief has to be on `origin` because the person may continue on another computer. atlas's approval hook does not ask for this push, since it only asks about what goes to the main branch; whether Claude Code asks depends on the person's permission mode.
+2. Push the branch. The first time, with `git push -u origin atlas/<topic>`: the branch was created without tracking the main branch, and `-u` makes it track its own branch on `origin`, so that from then on a bare `git push` always goes to `atlas/<topic>` and never to the main branch. The brief has to be on `origin` because the person may continue on another computer. atlas's approval hook does not ask about work on the feature's branch, so it does not ask for this push; it asks only when a command carries the mark `ATLAS_TO_MAIN`, which is what takes a feature into the main branch. Whether Claude Code asks depends on the person's permission mode.
 3. Tell the person the next step is `/atlas:design`. Do not launch it and do not start designing: the person sets the pace of the phases.
 
 ## What you do and do not do

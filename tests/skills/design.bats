@@ -38,3 +38,10 @@ setup() {
   run grep -nF 'CLAUDE_PLUGIN_ROOT' "$FORMATS"
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
+
+@test "approval hook text: mentions ATLAS_TO_MAIN, not the old wording" {
+  f="$PLUGIN_ROOT/skills/design/SKILL.md"
+  grep -qF 'ATLAS_TO_MAIN' "$f"
+  ! grep -qF 'only asks about what goes to the main branch' "$f"
+  ! grep -qF "the only thing atlas's approval hook asks about" "$f"
+}

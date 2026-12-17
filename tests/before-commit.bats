@@ -155,6 +155,21 @@ change_src() {
   [ -e "$REPO/ran" ]
 }
 
+@test "a folder with a $ or a ~ written as text is that folder" {
+  mv "$REPO" "$BATS_TEST_TMPDIR/a\$b"
+  REPO="$BATS_TEST_TMPDIR/a\$b"
+  cd "$REPO"
+  design_with '{"test": "touch ran"}'
+  change_src
+  hook "cd 'a\$b' && git commit -m x" "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 0 ]
+  [ -e "$REPO/ran" ]
+  rm ran
+  HOME="$BATS_TEST_TMPDIR" hook 'cd ~/a\$b && git commit -m x' /
+  [ "$status" -eq 0 ]
+  [ -e "$REPO/ran" ]
+}
+
 @test "commit from a subfolder: checks the repo root" {
   design_with '{"test": "touch ran"}'
   change_src
@@ -198,7 +213,6 @@ change_src() {
     'sleep 1 & git commit -m x'
     'if [ -f a ]; then git commit -m x; fi'
     'timeout 60 git commit -m x'
-    '(cd a && git log --grep commit)'
   )
   for f in "${forms[@]}"; do
     rm -f ran
@@ -218,6 +232,9 @@ change_src() {
     'echo $(date)'
     'echo `date`'
     'git log --grep commit'
+    '(cd a && git log --grep commit)'
+    'cd "$x" && git log --grep commit'
+    'grep -rn "git commit" src/'
     './scripts/release.sh'
     'git status'
   )
@@ -260,11 +277,214 @@ change_src() {
   [ "$status" -eq 0 ]
 }
 
-@test "without jq and no design: exit 0 even with commit" {
+@test "without jq, atlas.json, no design: input with commit: exit 2 and names jq" {
   write_atlas_json '{"test": "touch ran"}'
+  change_src
+  PATH="$(path_without jq)"
+  run_hook "$HOOK" "{\"cwd\":\"$REPO\",\"tool_input\":{\"command\":\"git commit -m x\"}}"
+  [ "$status" -eq 2 ]
+  [[ "$output" == "atlas:"* ]]
+  [[ "$output" == *"jq"* ]]
+  [[ "$output" == *"apt install jq"* ]]
+  [ ! -e ran ]
+}
+
+@test "without jq, atlas.json, no design: input without commit: exit 0" {
+  write_atlas_json '{"test": "touch ran"}'
+  PATH="$(path_without jq)"
+  run_hook "$HOOK" "{\"cwd\":\"$REPO\",\"tool_input\":{\"command\":\"ls\"}}"
+  [ "$status" -eq 0 ]
+}
+
+@test "without jq and without atlas.json: exit 0 even with commit" {
   change_src
   PATH="$(path_without jq)"
   run_hook "$HOOK" "{\"cwd\":\"$REPO\",\"tool_input\":{\"command\":\"git commit -m x\"}}"
   [ "$status" -eq 0 ]
   [ ! -e ran ]
 }
+
+# Checks that the hook blocks, did not run the suite, and asks for the folder.
+assert_asks_for_folder() {
+  [ "$status" -eq 2 ] || { echo "not blocked: $1 -> $status $output"; return 1; }
+  [ ! -e ran ] || { echo "suite ran: $1"; return 1; }
+  [[ "$output" == "atlas:"* ]] || { echo "no atlas: prefix: $1"; return 1; }
+  [[ "$output" == *"folder"* && "$output" == *"git -C /path/to/repo commit"* ]] ||
+    { echo "message does not ask for the folder: $output"; return 1; }
+}
+
+@test "unknown folder in an atlas project, with and without design: blocked before any test" {
+  write_atlas_json '{"test": "touch ran"}'
+  git add .claude/atlas.json
+  git commit -q -m "atlas.json"
+  change_src
+  mkdir -p a
+  forms=(
+    'cd "$x" && git commit -m a'
+    'git -C "$x" commit -m a'
+    'cd "$(pwd)/a" && git commit -m a'
+    'cd - && git commit -m a'
+    'git commit -m a; cd "$x" && git commit -m b'
+  )
+  for with_design in 0 1; do
+    if [ "$with_design" = 1 ]; then start_design csv implement; fi
+    for f in "${forms[@]}"; do
+      rm -f ran
+      hook "$f"
+      assert_asks_for_folder "$f (design=$with_design)"
+    done
+  done
+}
+
+@test "unknown folder in a session without atlas.json: exit 0" {
+  change_src
+  hook 'cd "$x" && git commit -m a'
+  [ "$status" -eq 0 ]
+  hook 'git -C "$x" commit -m a'
+  [ "$status" -eq 0 ]
+}
+
+@test "folder known by cd or -C: the suite runs in that repo, red blocks, no design passes" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  other="$BATS_TEST_TMPDIR/other"
+  git init -q -b main "$other"
+  mkdir -p "$other/.claude" "$other/src"
+  echo x > "$other/src/a.sh"
+  HOME="$BATS_TEST_TMPDIR" hook "git -C '$other' commit -m a"
+  [ "$status" -eq 0 ]
+  [ ! -e "$other/ran" ] && [ ! -e ran ]
+  # With a design in <other> the suite runs there.
+  (
+    cd "$other"
+    write_atlas_json '{"test": "touch ran"}'
+    git add .claude/atlas.json
+    git commit -q -m atlas
+    start_design csv implement
+  )
+  echo x > "$other/src/a.sh"
+  ln -s "$other" "$BATS_TEST_TMPDIR/proyecto"
+  forms=(
+    "git -C '$other' commit -m a"
+    "cd ~/proyecto && git commit -m a"
+    "cd '$other' || exit 1; git commit -m a"
+  )
+  for f in "${forms[@]}"; do
+    rm -f ran "$other/ran"
+    HOME="$BATS_TEST_TMPDIR" hook "$f"
+    [ "$status" -eq 0 ] || { echo "$f -> $status $output"; return 1; }
+    [ -e "$other/ran" ] || { echo "did not run in other: $f"; return 1; }
+    [ ! -e ran ] || { echo "ran in session: $f"; return 1; }
+  done
+  printf '%s\n' '{"test": "false"}' > "$other/.claude/atlas.json"
+  hook "git -C '$other' commit -m a"
+  [ "$status" -eq 2 ]
+}
+
+@test "cd to a repo without a design: exit 0, no trace" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  other="$BATS_TEST_TMPDIR/other"
+  git init -q -b main "$other"
+  hook "git -C '$other' commit -m a"
+  [ "$status" -eq 0 ]
+  [ ! -e ran ] && [ ! -e "$other/ran" ]
+}
+
+@test "commands that are not commits, or commit in text: no block, no trace" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  mkdir -p skills
+  forms=(
+    'cd "$x" && ls'
+    'git -C "$x" log --grep commit --since "$(date +%F)"'
+    'grep -rn "git commit" skills/'
+  )
+  for f in "${forms[@]}"; do
+    hook "$f"
+    [ "$status" -eq 0 ] || { echo "$f -> $status $output"; return 1; }
+    [ ! -e ran ] || { echo "ran: $f"; return 1; }
+  done
+  hook 'echo git commit'
+  [ "$status" -eq 0 ]
+  [ -e ran ]
+}
+
+@test "cd with a known folder after an unknown one: the known one counts" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  hook "cd \"\$x\"; cd '$REPO' && git commit -m a"
+  [ "$status" -eq 0 ]
+  [ -e ran ]
+}
+
+@test "here-doc that writes a script is text; commit after it: the session's suite runs once" {
+  design_with '{"test": "echo run >> ran"}'
+  change_src
+  hook $'cat > s.sh <<\'EOF\'\ncd "$dir"\ngit commit -m a\nEOF\ngit commit -m b'
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < ran)" -eq 1 ]
+  rm ran
+  hook $'cat > s.sh <<\'EOF\'\ncd "$dir"\ngit commit -m a\nEOF\ncd "$x" && git commit -m b'
+  assert_asks_for_folder "heredoc then cd"
+}
+
+@test "cat <<EOF | bash with a commit in the body: the suite runs" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  hook $'cat <<EOF | bash\ngit commit -m a\nEOF'
+  [ "$status" -eq 0 ]
+  [ -e ran ]
+}
+
+@test "cd to another repo with timeout: its suite runs, not the session's; a subshell cd does not leave" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  other="$BATS_TEST_TMPDIR/other"
+  git init -q -b main "$other"
+  (
+    cd "$other"
+    write_atlas_json '{"test": "touch ran"}'
+    git add .claude/atlas.json
+    git commit -q -m atlas
+    start_design csv implement
+  )
+  echo x > "$other/a.sh"
+  hook "cd '$other' && timeout 60 git commit -m a"
+  [ "$status" -eq 0 ]
+  [ -e "$other/ran" ]
+  [ ! -e ran ]
+  rm "$other/ran"
+  hook "(cd \"\$x\" && ls); git commit -m a"
+  [ "$status" -eq 0 ]
+  [ -e ran ]
+  [ ! -e "$other/ran" ]
+}
+
+@test "commit message with quotes, parentheses, a backtick and cd inside: the session's suite runs" {
+  design_with '{"test": "touch ran"}'
+  change_src
+  hook $'git commit -m "$(cat <<\'EOF\'\nscreen 15" it\'s (fine) `x`\ncd "$x"\nEOF\n)"'
+  [ "$status" -eq 0 ]
+  [ -e ran ]
+}
+
+@test "command that cannot be read: atlas project blocks and asks for a simpler one; elsewhere exit 0" {
+  nine='git commit -m a'
+  for _ in 1 2 3 4 5 6 7 8 9; do nine="bash -c '${nine//\'/\'\\\'\'}'"; done
+  forms=('git commit -m "abierta' "$nine")
+  change_src
+  for f in "${forms[@]}"; do
+    hook "$f"
+    [ "$status" -eq 0 ] || { echo "no atlas.json: $f -> $status"; return 1; }
+  done
+  design_with '{"test": "touch ran"}'
+  for f in "${forms[@]}"; do
+    rm -f ran
+    hook "$f"
+    [ "$status" -eq 2 ] || { echo "$f -> $status $output"; return 1; }
+    [ ! -e ran ]
+    [[ "$output" == "atlas:"* && "$output" == *"simpler"* ]] || { echo "$output"; return 1; }
+  done
+}
+

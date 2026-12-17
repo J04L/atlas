@@ -1,6 +1,6 @@
 ---
 name: init
-description: Prepares a project for atlas. Checks that git, a logged-in gh with access to the GitHub remote, and jq are there; detects the main branch and the project's commands; decides whether tasks can run in parallel; proposes everything at once and, after the person's yes, writes .claude/atlas.json and the rest of the setup, runs check and test, commits and pushes. The person runs it once per project, before the first feature, and again when something changes (another test framework, another way to close).
+description: Prepares a project for atlas. Checks that git (2.31 or later), a logged-in gh with access to the GitHub remote, and jq are there; detects the main branch and the project's commands; decides whether tasks can run in parallel; proposes everything at once and, after the person's yes, writes .claude/atlas.json and the rest of the setup, runs check and test, commits and pushes. The person runs it once per project, before the first feature, and again when something changes (another test framework, another way to close).
 disable-model-invocation: true
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/atlas-test:*)
 ---
@@ -11,7 +11,7 @@ You prepare this project for atlas. The other phases take the configuration for 
 
 ## In short
 
-1. **Check what atlas needs** before anything else: a git repo, `gh` really logged in (`gh auth status`), a GitHub remote you can access, and `jq`. If something is missing, say what and how to fix it, and stop.
+1. **Check what atlas needs** before anything else: a git repo with git 2.31 or later (`git --version`), `gh` really logged in (`gh auth status`), a GitHub remote you can access, and `jq`. If something is missing, say what and how to fix it, and stop.
 2. **Find the main branch**: ask GitHub first, then git; if you are not sure, ask the person. Never assume it is called `main`.
 3. **Detect** the project's commands, what a worktree needs, whether tasks can run in parallel, and how to close. Invent nothing: what you cannot find is `null` or a question.
 4. **Propose everything at once**, saying where each line comes from. Write nothing before the person says yes.
@@ -25,11 +25,12 @@ Talk to the person in their language; this file is in English only because it is
 
 ## 1. Check what atlas needs
 
-Atlas needs GitHub: the backlog is GitHub issues with the `atlas` label, and the `pr` way of closing uses pull requests. And the hook scripts read what Claude Code passes them with `jq`; without it, while a design is in progress, they block commits on purpose. So check, in this order:
+Atlas needs GitHub: the backlog is GitHub issues with the `atlas` label, and the `pr` way of closing uses pull requests. The git hooks that keep a design out of the main branch are turned on with a setting that git older than 2.31 ignores without any warning, so with an old git nothing would stop a design from reaching the main branch. And the hook scripts read what Claude Code passes them with `jq`; without it, in a project with atlas, they block every commit, whether or not a design is in progress, and they block whatever would take a design to another branch. That is on purpose: without `jq` they cannot tell what is safe. So check, in this order:
 
 - **A git repo**: `git rev-parse --show-toplevel`. Work from that root.
 - **`gh` logged in, for real**: run `gh auth status` and read its exit code and output. Do not take a `gh` in the PATH, or an old token in its config, as proof; an expired token fails here and nowhere else until it is too late. Fix: `gh auth login`.
 - **A GitHub remote with access**: `git remote -v` shows a `github.com` remote, and `gh repo view --json nameWithOwner,viewerPermission` answers for it. If there are several remotes and `gh` does not know which one is the project, the fix is `gh repo set-default`. If there is no remote, the fix is creating the repo on GitHub (`gh repo create`) and pushing; that is the person's call, not yours. You need write access, because atlas pushes branches, opens issues and creates the label.
+- **git 2.31 or later**: `git --version`. Fix: update git (`brew upgrade git` on macOS; on Debian or Ubuntu, a newer package or the git-core PPA).
 - **`jq`**: `command -v jq`. Fix: `brew install jq` on macOS, `sudo apt install jq` on Debian or Ubuntu.
 
 If anything fails, list everything that failed (not just the first one), with how to fix each, and stop. Do not go on to detect commands: a configuration written without these would not work anyway.

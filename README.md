@@ -15,7 +15,7 @@ atlas is a Claude Code plugin for a team of one: a person and their agent take a
 ## Requirements
 
 - Claude Code 2.1.330 or later.
-- git and jq.
+- git 2.31 or later, and jq. With an older git, the setting that turns on atlas's git hooks is ignored without any warning, so nothing would stop a design from reaching the main branch.
 - GitHub, with `gh` installed and logged in.
 
 `/atlas:init` checks all of this.
@@ -33,7 +33,7 @@ Or in one step, inside Claude Code:
 /plugin install atlas --marketplace J04L/atlas
 ```
 
-Then run `/atlas:init` in each project where you want to use atlas.
+After installing, open a new session (or resume the one you had with `claude --resume`): the control of what reaches the main branch is turned on when a session starts. Then run `/atlas:init` in each project where you want to use atlas; that one does not need a new session.
 
 ## Update
 
@@ -44,7 +44,7 @@ claude plugin marketplace update atlas
 claude plugin update atlas@atlas
 ```
 
-Then run `/reload-plugins` in your session.
+Then open a new session or resume the one you had (`claude --resume`), because the control of what reaches the main branch is turned on when a session starts.
 
 ## Develop
 
