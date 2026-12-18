@@ -25,3 +25,12 @@ setup() {
     grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
   done
 }
+
+@test "review skill: backlog format lives in formats.md, not repeated" {
+  for s in 'formats.md' '--label atlas' 'label `atlas`'; do
+    grep -qF -- "$s" "$FILE" || { echo "missing: $s"; false; }
+  done
+  for s in 'Ahora no, porque' 'Not now, because'; do
+    ! grep -qF -- "$s" "$FILE" || { echo "still has: $s"; false; }
+  done
+}

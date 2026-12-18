@@ -112,14 +112,25 @@ For example, instead of three decisions in a row ("there is a `_run.yaml` log", 
 
 ## A backlog issue
 
-What comes up and will not be done in this work, but should not be lost, becomes a GitHub issue in the project's repo with the `atlas` label (fixed). Its title says what it is; its body says where it comes from, what it is, why not now and when it would make sense, in the person's language:
+What comes up and will not be done in this work, but should not be lost, becomes a GitHub issue in the project's repo with the `atlas` label (fixed). This is the only definition of its format; whoever opens an issue follows it.
+
+The title says in a few words what it is: `/atlas:understand` chooses which issues to read by the title alone. The body has these fields, in this order:
+
+- **What** (required): what it is.
+- **From**: where it comes from.
+- **Not now, because**: why it is not done now.
+- **Makes sense when**: when it would be worth doing.
+- **Questions**: what is not clear, written as concrete questions.
+
+Only "What" is always there; the other four are written only when there is something to put in them. The text of the issue, the names of the fields included, is in the person's language.
 
 ```
 Title:  Tests per area in projects with two languages
-Body:   From: part 07 of the design of <topic> (2026-12-01).
-        What: one test command for web/ and another for api/.
+Body:   What: one test command for web/ and another for api/.
+        From: part 07 of the design of <topic> (2026-12-01).
         Not now, because: no project needs it yet.
         Makes sense when: a project has web and api with different tests.
+        Questions: should the areas run in parallel? Does a change in api/ need the web/ tests too?
 ```
 
 `/atlas:understand` reads the open ones at the start of each feature, and there each is taken in or closed.

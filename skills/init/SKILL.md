@@ -74,7 +74,7 @@ All of them are always written, with `null` where it applies. A missing key is n
 
 **`check` covers everything the CI checks without running the code**: types, lint and format, joined with `&&`. Each atlas commit runs `check`, so if `check` leaves out something the CI checks, a commit can pass atlas and then fail in CI (an unformatted file, with a CI that runs `prettier --check` and a `check` that only runs `tsc`). Anything that runs the code goes in `test`, not in `check`.
 
-**If the CI leaves out something the project has** (it does not type-check and there is a `tsconfig.json`; it does not check formatting and there is a `.prettierrc`), tell the person as a possible improvement, with its reason, and offer to open it as a backlog issue with the `atlas` label: where it comes from (this init), what it is, why not now, and when it would make sense. Open it only with their yes. Do not change the CI yourself: it is the project's, and changing what "passing" means is the person's decision. Whether `check` itself includes that extra step is part of the proposal; say what it would cost if the code does not pass it today.
+**If the CI leaves out something the project has** (it does not type-check and there is a `tsconfig.json`; it does not check formatting and there is a `.prettierrc`), tell the person as a possible improvement, with its reason, and offer to open it as a backlog issue with the `atlas` label: the body in the format of `${CLAUDE_PLUGIN_ROOT}/skills/design/formats.md`. Open it only with their yes. Do not change the CI yourself: it is the project's, and changing what "passing" means is the person's decision. Whether `check` itself includes that extra step is part of the proposal; say what it would cost if the code does not pass it today.
 
 **What a worktree needs.** Each atlas task works in its own worktree, and a worktree only has the tracked files. Dependencies are installed there by atlas's worktree hook, with `install`. Ignored files the project needs in order to run (`.env`, `.env.test`, a local config) are copied by Claude Code if they are listed in `.worktreeinclude` (same syntax as `.gitignore`). Look at what the tests or the app read that git ignores, and propose those files for `.worktreeinclude`: only files that exist and that git ignores, since tracked files are already in every worktree.
 
@@ -106,7 +106,7 @@ Only if the tests of two tasks running at the same time cannot step on each othe
 
 ## 4. The proposal
 
-Put everything in one message, so the person sees the whole setup and decides once. Each line says where it comes from, so they can tell a fact about their project from a guess. If something is a guess, say it is. An example, for a TypeScript project with Postgres:
+Put everything in one message, so the person sees the whole setup and decides once. Each line says its source, so they can tell a fact about their project from a guess. If something is a guess, say it is. An example, for a TypeScript project with Postgres:
 
 ```
 This project is not ready for atlas yet. I propose:

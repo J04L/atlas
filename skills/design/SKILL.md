@@ -50,7 +50,7 @@ Tell the person exactly what is missing and stop. Do not fill the gap by guessin
 
 ## The skeleton
 
-With a complete brief and no design started, propose a provisional skeleton: the parts, each with one line of what it is, and the first part to work on, the one that conditions the others most (often the data, or the piece every other part calls). Explain why that one first. The skeleton is provisional: if a part turns out not to fit while designing, change it with the person.
+With a complete brief and no design started, propose a provisional skeleton: the parts, each with a one-line description, and the first part to work on, the one that conditions the others most (often the data, or the piece every other part calls). Explain why that one first. The skeleton is provisional: if a part turns out not to fit while designing, change it with the person.
 
 When the person approves it:
 1. Write `_work.yaml` with every part `pending`.
@@ -105,7 +105,7 @@ The checker does not propose fixes: what to do is decided between you and the pe
 
 - **For a `pending` part:** write it as a note in that part, with the date and the part it came from, and tell the person in one line ("noted in 03"). Do not leave it only in the conversation, which is lost, and do not write it as a decision: it is not decided until that part is worked on.
 - **For a `closed` part:** no note. The part goes through the short cycle, even if the new thing clashes with nothing: `reopened` with its reason and date, the change, `draft`, the checker, `closed`. Never edit a closed part directly: a closed part does not change silently, and the checker has to see the change.
-- **For later ("not now, but some day"):** with the person's yes, open a GitHub issue in the project's repo with the `atlas` label: `gh issue create --label atlas --title "<what>" --body "<body>"`, the body saying where it comes from, what it is, why not now and when it would make sense (example in the formats file). Not as a note or a decision, which disappear with the design folder when the work is merged, and never without the yes. `/atlas:understand` reads these issues at the start of each feature, and that reader is what keeps the idea alive.
+- **For later ("not now, but some day"):** with the person's yes, open a GitHub issue in the project's repo with the `atlas` label: `gh issue create --label atlas --title "<what>" --body "<body>"`, the body in the format of `${CLAUDE_PLUGIN_ROOT}/skills/design/formats.md`. Not as a note or a decision, which disappear with the design folder when the work is merged, and never without the yes. `/atlas:understand` reads these issues at the start of each feature, and that reader is what keeps the idea alive.
 
 ## The final review
 

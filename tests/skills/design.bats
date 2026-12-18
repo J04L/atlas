@@ -45,3 +45,17 @@ setup() {
   ! grep -qF 'only asks about what goes to the main branch' "$f"
   ! grep -qF "the only thing atlas's approval hook asks about" "$f"
 }
+
+@test "design formats: the backlog issue defines its five fields" {
+  for s in 'What' 'From' 'Not now, because' 'Makes sense when' 'Questions'; do
+    grep -qF -- "$s" "$FORMATS" || { echo "missing: $s"; false; }
+  done
+}
+
+@test "design skill: points to formats.md for the issue body, without listing its fields" {
+  grep -qF 'formats.md' "$FILE"
+  for s in 'where it comes from' 'what it is' 'why not now' 'when it would make sense' \
+    'Not now, because' 'Makes sense when' 'What:' 'From:' 'Questions:' '"What"' '"From"' '"Questions"'; do
+    ! grep -qF -- "$s" "$FILE" || { echo "still has: $s"; false; }
+  done
+}
