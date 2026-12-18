@@ -11,7 +11,7 @@ atlas is a Claude Code plugin for a team of one: a person and their agent take a
 | `/atlas:review` | Checks that the result does what was agreed |
 | `/atlas:close` | Merges the work into main, leaving the design out, and closes it |
 | `/atlas:debug` | Instead of `/atlas:understand`, for a bug you bring: finds its cause and writes a `BRIEF.md`; it does not fix it |
-| `/atlas-backlog` | Files an idea as an issue in the project's backlog, with the `atlas` label |
+| `/atlas-backlog` | Files an idea as an issue in the project's backlog, with the `atlas` label; you see it and accept it before it is created |
 | `/atlas-report` | Files a bug or an idea for atlas as an issue in atlas's repository; you see it and accept it before it is created |
 
 `/atlas-backlog` and `/atlas-report` function only in the desktop app. Outside it they warn you and repeat the idea, so it is not lost. If you write one while the agent is working, it will run at the end of its turn. Either command asks where the issue should be worked: instead of this session, beside it, or in this same session.

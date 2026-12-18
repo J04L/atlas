@@ -26,3 +26,9 @@ setup() { load helpers/common; }
   grep -qF 'repeat the idea' "$PLUGIN_ROOT/README.md"
   grep -qF 'run at the end of its turn' "$PLUGIN_ROOT/README.md"
 }
+
+@test "readme: the /atlas-backlog row says you accept the issue before it is created" {
+  line="$(grep -F '`/atlas-backlog` |' "$PLUGIN_ROOT/README.md")"
+  [ -n "$line" ] || { echo "no line for /atlas-backlog"; false; }
+  grep -qF 'accept it before it is created' <<<"$line" || { echo "$line"; false; }
+}
