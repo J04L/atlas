@@ -10,5 +10,5 @@ parts:
     status: closed
     what: "El mod que recibe los comandos: quitar la idea, preguntar dónde trabajarla, abrir el fork desanidado, archivarlo al acabar y avisar fuera de la app"
   04-como-entra-en-atlas:
-    status: pending
+    status: closed
     what: "Nombres de los comandos, dónde van el mod y las instrucciones, cómo se prueban, cambios en las skills que ya crean issues y el README"
