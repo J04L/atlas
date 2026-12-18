@@ -19,7 +19,7 @@ Los dos comandos los registra un mod de atlas (código que Claude Code ejecuta d
 ## Instrucciones
 - i1. Las dos instrucciones (01): si el encargo dice que la sesión la abrió el mod de atlas, lo primero que hace el agente es desanidarse con la herramienta de la app para desanidar sesiones (`mcp__ccd_session_mgmt__detach_session`, con `"self"`), para que la sesión original no reciba nada al acabar cada turno. Si la herramienta no está o falla, sigue igual.
 - i2. Las dos instrucciones: si la sesión es un fork (por el encargo del mod de atlas o por el aviso de fork que pone la app), al terminar, con la issue creada o con la de atlas descartada, el agente ofrece archivar la sesión con el botón de la app. No la archiva sin que la persona lo pulse. No lo ofrece si `gh` ha fallado, porque el borrador está en esa sesión.
-- i3. Las dos instrucciones: en un fork, el último mensaje solo lleva el enlace de la issue y, si toca, la oferta de archivar. La issue que la persona ve antes de aceptarla, en la de atlas, y el borrador cuando `gh` falla van en mensajes anteriores.
+- i3. Las dos instrucciones: en un fork, cuando la issue se ha creado, el último mensaje solo lleva el enlace de la issue y la oferta de archivar; la issue que la persona ve antes de aceptarla, en la de atlas, va en un mensaje anterior. Si `gh` falla, el último mensaje es el que pide la 01 (i10): el motivo, cómo arreglarlo y el borrador.
 - i4. Las dos instrucciones: en una sesión que no es un fork, el agente no ofrece archivar.
 
 ## Decisiones
