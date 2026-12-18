@@ -1,15 +1,13 @@
 phase: design
 parts:
   01-los-dos-comandos:
-    status: reopened
-    reason: "2026-12-18: la persona quiere que el agente del fork converse si la idea no está clara y que las dos issues se propongan y se acepten con un botón; el backlog ya no se crea directamente"
-    what: "Qué hace cada comando de principio a fin: destino, investigación, conversación previa, aceptar la de atlas y fallos de gh"
+    status: closed
+    what: "Qué hace el agente con cada comando: destino, investigación, conversación si la idea no está clara, aceptar la issue con un botón y fallos de gh"
   02-texto-de-la-issue:
     status: in_progress
     what: "Las directrices, lo que se añade en un fallo de atlas, lo que no sale del otro proyecto y el encaje con el formato de atlas"
   03-fork-y-archivar:
-    status: reopened
-    reason: "2026-12-18: la persona quiere que el agente del fork converse si la idea no está clara y que las dos issues se propongan y se acepten con un botón; el backlog ya no se crea directamente"
+    status: closed
     what: "El mod que recibe los comandos: quitar la idea, preguntar dónde trabajarla, abrir el fork desanidado, archivarlo al acabar y avisar fuera de la app"
   04-como-entra-en-atlas:
     status: pending
