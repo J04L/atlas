@@ -1,13 +1,14 @@
 phase: design
 parts:
   01-los-dos-comandos:
-    status: closed
+    status: reopened
+    reason: "2026-12-18: los comandos pasan a ser de un mod que abre un fork (03); las skills se convierten en instrucciones que sigue el agente, y la decisión que daba el mod por descartado ya no vale"
     what: "Qué hace cada comando de principio a fin: destino, investigación, conversación previa, aceptar la de atlas y fallos de gh"
   02-texto-de-la-issue:
     status: pending
     what: "Las directrices, lo que se añade en un fallo de atlas, lo que no sale del otro proyecto y el encaje con el formato de atlas"
   03-fork-y-archivar:
-    status: pending
+    status: draft
     what: "Saber si la sesión es un fork, ofrecer archivarla al acabar y si avisar cuando se usa en la sesión principal"
   04-como-entra-en-atlas:
     status: pending
