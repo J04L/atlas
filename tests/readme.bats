@@ -12,9 +12,17 @@ setup() { load helpers/common; }
   ! grep -qF '/reload-plugins' "$PLUGIN_ROOT/README.md"
 }
 
-@test "version: 0.2.0 in plugin.json, package.json and package-lock.json" {
-  [ "$(jq -r .version "$PLUGIN_ROOT/.claude-plugin/plugin.json")" = "0.2.0" ]
-  [ "$(jq -r .version "$PLUGIN_ROOT/package.json")" = "0.2.0" ]
-  [ "$(jq -r .version "$PLUGIN_ROOT/package-lock.json")" = "0.2.0" ]
-  [ "$(jq -r '.packages[""].version' "$PLUGIN_ROOT/package-lock.json")" = "0.2.0" ]
+@test "version: 0.3.0 in plugin.json, package.json and package-lock.json" {
+  [ "$(jq -r .version "$PLUGIN_ROOT/.claude-plugin/plugin.json")" = "0.3.0" ]
+  [ "$(jq -r .version "$PLUGIN_ROOT/package.json")" = "0.3.0" ]
+  [ "$(jq -r .version "$PLUGIN_ROOT/package-lock.json")" = "0.3.0" ]
+  [ "$(jq -r '.packages[""].version' "$PLUGIN_ROOT/package-lock.json")" = "0.3.0" ]
+}
+
+@test "readme: documents /atlas-backlog and /atlas-report, and when they work" {
+  grep -qF '/atlas-backlog' "$PLUGIN_ROOT/README.md"
+  grep -qF '/atlas-report' "$PLUGIN_ROOT/README.md"
+  grep -qF 'only in the desktop app' "$PLUGIN_ROOT/README.md"
+  grep -qF 'repeat the idea' "$PLUGIN_ROOT/README.md"
+  grep -qF 'run at the end of its turn' "$PLUGIN_ROOT/README.md"
 }
