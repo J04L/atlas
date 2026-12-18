@@ -96,16 +96,9 @@ Launch and merge them the way the execution protocol launches and merges tasks. 
 
 Something real but minor that is not worth fixing in this feature goes to the backlog, which is a GitHub issue in the project's repository with the label `atlas`. Only with the person's yes: propose it, say why it is not worth doing now, and open it only if they agree. Without that yes, the finding is discarded or fixed, whichever the person prefers.
 
-An issue says where it comes from, what it is, why not now, and when it would make sense. For example:
+Create it with `gh issue create --label atlas --title "<what it is>" --body "<body>"`, the body in the format of `${CLAUDE_PLUGIN_ROOT}/skills/design/formats.md`.
 
-```
-gh issue create --label atlas --title "Exportación CSV por lotes" --body "Desde: revisión de .atlas/csv (2026-12-04).
-Qué: la exportación carga todos los pedidos en memoria antes de escribir el CSV.
-Ahora no, porque: los clientes de hoy tienen menos de 5.000 pedidos.
-Tiene sentido cuando: un cliente pase de 100.000 pedidos."
-```
-
-The text is in the person's language. The why matters because the backlog has a reader: `/atlas:understand` lists these issues when the next feature starts and offers each related one to the person, who needs to know why it was left out to decide whether it comes in now. A finding written only into a pull request's description is never read again.
+The why matters because the backlog has a reader: `/atlas:understand` lists these issues when the next feature starts and offers each related one to the person, who needs to know why it was left out to decide whether it comes in now. A finding written only into a pull request's description is never read again.
 
 ## 6. Finishing
 

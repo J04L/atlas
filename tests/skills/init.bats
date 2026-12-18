@@ -29,3 +29,12 @@ setup() {
   grep -qF 'git --version' "$f"
   ! grep -qF 'while a design is in progress, they block commits' "$f"
 }
+
+@test "init: points to formats.md for the issue body, without listing its fields" {
+  f="$PLUGIN_ROOT/skills/init/SKILL.md"
+  grep -qF 'formats.md' "$f"
+  for s in 'where it comes from' 'what it is' 'why not now' 'when it would make sense' \
+    'Not now, because' 'Makes sense when' 'What:' 'From:' 'Questions:' '"What"' '"From"' '"Questions"'; do
+    ! grep -qF -- "$s" "$f" || { echo "still has: $s"; false; }
+  done
+}
