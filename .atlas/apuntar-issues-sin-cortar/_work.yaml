@@ -4,7 +4,7 @@ parts:
     status: closed
     what: "Qué hace el agente con cada comando: destino, investigación, conversación si la idea no está clara, aceptar la issue con un botón y fallos de gh"
   02-texto-de-la-issue:
-    status: in_progress
+    status: closed
     what: "Las directrices, lo que se añade en un fallo de atlas, lo que no sale del otro proyecto y el encaje con el formato de atlas"
   03-fork-y-archivar:
     status: closed
