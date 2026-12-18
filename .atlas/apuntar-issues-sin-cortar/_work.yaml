@@ -1,16 +1,13 @@
 phase: design
 parts:
   01-los-dos-comandos:
-    status: reopened
-    reason: "2026-12-18: hallazgos de la revisión final: rutas de las instrucciones, aceptar y archivar en el mismo cuadro, fallos del mod, Trabajarla aquí tras el hook, la sesión solo trabaja la issue y menores"
+    status: closed
     what: "Qué hace el agente con cada comando: destino, investigación, conversación si la idea no está clara, aceptar la issue con un botón y fallos de gh"
   02-texto-de-la-issue:
-    status: reopened
-    reason: "2026-12-18: hallazgos de la revisión final: rutas de las instrucciones, aceptar y archivar en el mismo cuadro, fallos del mod, Trabajarla aquí tras el hook, la sesión solo trabaja la issue y menores"
+    status: closed
     what: "Las directrices, lo que se añade en un fallo de atlas, lo que no sale del otro proyecto y el encaje con el formato de atlas"
   03-fork-y-archivar:
-    status: reopened
-    reason: "2026-12-18: hallazgos de la revisión final: rutas de las instrucciones, aceptar y archivar en el mismo cuadro, fallos del mod, Trabajarla aquí tras el hook, la sesión solo trabaja la issue y menores"
+    status: closed
     what: "El mod que recibe los comandos: quitar la idea, preguntar dónde trabajarla, abrir el fork desanidado, archivarlo al acabar y avisar fuera de la app"
   04-como-entra-en-atlas:
     status: reopened
