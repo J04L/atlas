@@ -1,8 +1,7 @@
 phase: design
 parts:
   01-los-dos-comandos:
-    status: reopened
-    reason: "2026-12-18: los comandos pasan a ser de un mod que abre un fork (03); las skills se convierten en instrucciones que sigue el agente, y la decisión que daba el mod por descartado ya no vale"
+    status: closed
     what: "Qué hace cada comando de principio a fin: destino, investigación, conversación previa, aceptar la de atlas y fallos de gh"
   02-texto-de-la-issue:
     status: pending
