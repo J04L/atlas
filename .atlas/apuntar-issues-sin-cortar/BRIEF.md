@@ -1,12 +1,12 @@
-# Apuntar issues sin cortar el trabajo
+# Comandos para apuntar issues
 
 Retoma #12
 
 ## Problema
 
-Mientras trabaja con Claude, a la persona se le ocurren ideas o ve fallos que quiere guardar para más adelante. Unas veces son del proyecto en el que está y otras son de atlas. Hoy tiene que pedirle al agente principal que cree la issue, y eso llena su contexto de cosas que no tienen que ver con la tarea.
+Mientras trabaja con Claude, a la persona se le ocurren ideas o ve fallos que quiere guardar para más adelante. Unas veces son del proyecto en el que está y otras son de atlas. Hoy se lo pide al agente principal sin ninguna guía, así que cada issue sale como sale, y la conversación principal se llena de cosas que no tienen que ver con la tarea.
 
-Quiere algo que funcione como `/btw`: escribir una frase, seguir con lo suyo y que la issue quede creada y bien redactada, sin que el agente principal intervenga. `/btw` no sirve tal cual porque no tiene herramientas y no puede crear la issue. Crearla a mano tampoco es lo que busca, porque para eso ya tiene la terminal: quiere que la redacte la IA con el contexto que tiene.
+Quiere dos comandos que creen una buena issue siguiendo unas directrices: uno para el backlog del proyecto y otro para avisar a atlas. A veces la idea está clara y basta una frase; otras veces quiere entender algo antes, lo habla con el agente y después crea la issue sobre lo que han sacado en claro. Cuando no quiere ensuciar la conversación principal, hace un fork y apunta la issue desde ahí. Cuando termina, quiere quitar ese fork de la lista de sesiones sin tener que buscarlo.
 
 ## Para quién
 
@@ -14,70 +14,62 @@ Para quien usa atlas en sus proyectos. Hoy es una sola persona, que trabaja en l
 
 ## Hecho cuando
 
-1. Con el agente principal a mitad de una tarea, en la app de escritorio, la persona apunta una idea y la issue se crea antes de que la tarea termine, sin cortarla.
-2. El agente principal no recibe ni el borrador ni el texto de la issue. Como mucho, una línea corta que diga que se usó.
-3. Lo apuntado para el proyecto acaba como issue en el repositorio del proyecto, con la etiqueta `atlas`, y la persona recibe el enlace. Lo apuntado sobre atlas acaba en el repositorio de atlas.
-4. Ninguna issue llega al repositorio de atlas sin que la persona la haya visto y aceptado. Si no se le puede enseñar, no se crea.
-5. Se prueba con cinco frases: una idea suelta sin relación con la conversación, una relacionada, una ambigua, un fallo de atlas y una idea para atlas. La persona entiende cada issue leyendo solo la issue, la de la idea suelta no menciona lo que se estaba haciendo, y la ambigua lleva sus dudas apuntadas.
-6. Si la issue no se puede crear (sin red, `gh` sin sesión), la persona se entera y no pierde lo que escribió.
+1. En un proyecto preparado con atlas, el comando del backlog crea una issue en el repositorio del proyecto con la etiqueta `atlas` y deja el enlace en la conversación.
+2. El comando de atlas crea la issue en el repositorio de atlas solo después de que la persona la haya visto y aceptado, y la issue no lleva nombres, código ni datos del otro proyecto.
+3. Si la persona ha hablado antes de la idea, la issue recoge lo que se sacó en claro de esa conversación.
+4. Se prueba con cinco frases: una idea suelta sin relación con la conversación, una relacionada, una ambigua, un fallo de atlas y una idea para atlas. La persona entiende cada issue leyendo solo la issue, la de la idea suelta no menciona lo que se estaba haciendo, y la ambigua lleva sus dudas apuntadas.
+5. En la app de escritorio, cuando el comando se usa en un fork, al acabar el agente ofrece archivar esa sesión con un botón. En la sesión principal no lo ofrece.
+6. Si la issue no se puede crear (sin red, `gh` sin sesión, falta la etiqueta), la persona ve el motivo y el borrador sigue en la conversación para volver a intentarlo.
 
 ## Imprescindible / deseable
 
 Imprescindible:
 
-- Dos destinos separados: el backlog del proyecto y los avisos sobre atlas.
-- Escribir y olvidarse: si la frase es ambigua no se le pregunta nada; las dudas quedan escritas en la issue.
+- Dos comandos: uno para el backlog del proyecto y otro para avisar a atlas.
+- La issue la redacta el agente, que puede investigar como en cualquier conversación (el código del proyecto y lo que haga falta) para que la issue sea correcta y no se invente nada.
+- El comando no hace preguntas: si la frase es ambigua, las dudas quedan escritas en la issue. Si la persona quiere aclarar algo, lo habla antes de usar el comando.
 - En el backlog del proyecto la issue se crea directamente. En la de atlas, la persona la ve antes y la acepta o la descarta.
-- La redacta la IA, siguiendo unas directrices simples:
+- Las directrices de la issue:
   1. Se entiende sin haber estado en la conversación.
   2. Dice qué pasa o qué se quiere.
   3. Usa la conversación solo si tiene que ver con la idea. De dónde sale y por qué importa se ponen si se saben; si no, no se rellenan.
   4. No se inventa nada: lo que no está claro queda como duda.
-- Si es un fallo de atlas, además: qué se estaba haciendo (fase o comando, y versión de atlas), qué hizo atlas y qué se esperaba, con el mensaje exacto si lo hubo, y sin adivinar la causa, que se investiga después en el repositorio de atlas.
+- Si es un fallo de atlas, además: qué se estaba haciendo (fase o comando, y versión de atlas), qué hizo atlas y qué se esperaba, con el mensaje exacto si lo hubo, y sin dar la causa por segura.
 - La issue para atlas no lleva nombres, código ni datos del otro proyecto, porque el repositorio de atlas es público.
 
 Deseable:
 
-- Que ni siquiera la frase que escribe la persona llegue al contexto del agente principal.
-- Que funcione igual en la terminal y en VS Code.
+- Que la sesión sepa por sí misma si es un fork, para ofrecer archivarla solo entonces.
+- Que los comandos funcionen igual en la terminal y en VS Code. Archivar con un botón solo existe en la app.
 
 ## Fuera
 
-- Tener una conversación con la IA sobre la idea en ese momento. Las preguntas llegan cuando `/atlas:understand` retoma la issue.
-- Medir cómo trabaja atlas (#14), los evals de las instrucciones (#8) y otros usos de los mods en atlas (#15).
+- Hacer el fork por la persona: decide ella si lo hace o no.
+- Que atlas cree issues sin pasar por un agente. Se probó con un mod (código que Claude Code ejecuta dentro del plugin) y funcionaba, pero se descartó porque no deja hablar de la idea antes de crearla.
+- Medir cómo trabaja atlas (#14), los evals de las instrucciones (#8), otros usos de los mods (#15) y rehacer un brief a mitad del diseño (#16).
 - Reescribir las issues que ya existen.
-- Las sesiones WSL de la app y `claude -p`.
 
 ## Restricciones conocidas
 
-Comprobado el 2026-12-17 con un mod temporal, ya borrado. Un mod es código JavaScript que va dentro de un plugin y que Claude Code ejecuta:
-
-- Un comando de un mod escrito a media tarea en la app espera a que termine el turno, aunque se registre con `immediate: true`. Además, su línea queda en el contexto del agente principal; lo que muestra o responde, no.
-- Un campo de texto encima de donde se escribe sí responde a media tarea en la app, y al agente principal no le llegó nada.
-- Un mod puede hacer una consulta aparte a la IA que ve la conversación. Esa consulta no tiene herramientas: no puede leer ficheros ni ejecutar `gh`. En la prueba tardó 2 segundos.
-- El cuadro de pregunta con botones se ve en la app, también a media tarea. El panel lateral también se ve, pero si está pequeño la persona puede no darse cuenta.
-
-De la documentación y del código:
-
-- Una skill escrita a media tarea espera al final del turno, y su resultado vuelve a la conversación.
-- Un mod se ejecuta con los permisos de la persona y sin aislamiento. No funciona en sesiones WSL.
-- atlas es hoy bash y texto, y sus tests son de bats. Pide Claude Code 2.1.330 o posterior, y la API de los mods cambia a menudo.
+- Una skill escrita a media tarea espera a que termine el turno, y lo que hace queda en la conversación donde se escribe.
+- Las conversaciones laterales de la app (`/btw`, `Ctrl+;`) leen la conversación principal pero no tienen herramientas: no pueden investigar ni crear la issue. Comprobado por la persona el 2026-12-18.
+- En la app, Claude puede archivar sesiones; pide confirmación salvo en los modos automático y sin permisos. Las sesiones archivadas no se borran y se pueden recuperar. En la terminal no existe ese botón.
 - Las issues de atlas tienen hoy un formato fijo (Desde, Qué, Ahora no porque, Tiene sentido cuando), que escriben también `/atlas:design` y `/atlas:review` y que lee `/atlas:understand`.
+- La etiqueta `atlas` la crea `/atlas:init` en cada proyecto; en el repositorio de atlas ya existe.
+- Un test de atlas exige que haya exactamente siete skills.
 
 ## Supuestos sin comprobar
 
-- Que un mod puede crear la issue con `gh`. La documentación dice que puede ejecutar programas, pero no se probó.
-- Cómo se comporta en la terminal y en VS Code.
-- Que la redacción sale bien en conversaciones largas y que su coste es asumible.
-- Que la IA, desde otro proyecto, sabe lo suficiente de atlas para describir bien un fallo.
+- Que la sesión puede saber si es un fork.
+- Que, desde otro proyecto, el agente puede leer los ficheros de atlas instalados para describir bien un fallo.
+- Que el agente separa bien lo que se habló sobre la idea de lo que se estaba haciendo antes.
 
 ## Dudas que resolverá el diseño
 
-- La persona propone que sea con comandos, `report-issue` para atlas y `backlog` para el proyecto: ¿es ese el camino, si en la app los comandos esperan al final del turno? ¿O un campo de texto, o las dos cosas?
-- ¿Es un mod la forma de hacerlo?
-- ¿Cómo se elige el destino si no es con dos comandos?
-- ¿Cómo se enseña la issue de atlas antes de crearla: cuadro de pregunta o panel?
-- ¿Qué información sobre atlas necesita la consulta para describir bien un fallo?
+- La persona propone llamarlos `backlog` y `report-issue`: ¿son esos los nombres?
+- ¿Cómo sabe la sesión que es un fork, y qué hace si no puede saberlo?
+- ¿Cómo se enseña la issue de atlas antes de crearla?
+- ¿Hasta dónde investiga el agente antes de redactar, para no tardar ni gastar de más?
+- ¿Qué información sobre atlas necesita el agente para describir bien un fallo?
 - ¿Cómo encajan las directrices con el formato fijo que ya tienen las issues?
-- ¿Qué pasa con lo que escribió la persona si la creación falla?
-- ¿Cómo se prueba esto en un proyecto cuyos tests son de bats?
+- ¿Debe el comando avisar cuando se usa en la sesión principal, por si la persona quería hacer un fork?
