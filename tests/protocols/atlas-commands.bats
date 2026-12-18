@@ -35,3 +35,11 @@ setup() {
     grep -qF -- "$s" "$REPORT" || { echo "missing: $s"; false; }
   done
 }
+
+@test "atlas commands: the issue is written as a normal message before the question, and archiving is not retried" {
+  for f in "$BACKLOG" "$REPORT"; do
+    for s in 'as a normal message' 'not only inside the question' 'do not call it again' 'sidebar'; do
+      grep -qF -- "$s" "$f" || { echo "missing in $f: $s"; false; }
+    done
+  done
+}

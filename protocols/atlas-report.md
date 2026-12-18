@@ -81,7 +81,7 @@ Whatever is needed is told in general terms: "a project with two languages", "a 
 
 ## Proposing it
 
-Before creating anything, show in the conversation the full title and body of the issue, and ask with AskUserQuestion what to do. The options, in the person's language (here in Spanish), in this order:
+Before creating anything, write the full title and body of the issue as a normal message in the conversation, right before the question, and not only inside the question, its options or an option preview. A preview may repeat them, but it does not replace the message: it only shows on hover, and the person must be able to read the issue before accepting it. Then ask with AskUserQuestion what to do. The options, in the person's language (here in Spanish), in this order:
 
 - In a fork: "Crear y archivar esta sesión", "Solo crear", "No crear todavía, falta algo" and "Descartar".
 - In a session that is not a fork: "Crear", "No crear todavía, falta algo" and "Descartar". Outside a fork you do not offer to archive anything.
@@ -126,6 +126,6 @@ Then show in the conversation the full title and body again, so the person can a
 
 - When the issue was created, the last message carries only the link to the issue. The issue the person read before accepting it went in an earlier message.
 - If `gh` failed, the last message is the one of "When `gh` fails": the reason, how to fix it and the draft.
-- Archive the session with the app's tool for archiving sessions (`mcp__ccd_session_mgmt__archive_session`; load it with ToolSearch if it is deferred) only in two cases: the person chose "Crear y archivar esta sesión" and the issue was created, or the person chose "Descartar". Archive after writing the last message, and write nothing after it. With any other answer, or if `gh` failed, do not archive: the draft is in this session.
+- Archive the session with the app's tool for archiving sessions (`mcp__ccd_session_mgmt__archive_session`; load it with ToolSearch if it is deferred) only in two cases: the person chose "Crear y archivar esta sesión" and the issue was created, or the person chose "Descartar". Archive after writing the last message, and write nothing after it. Call the tool once. If the call is blocked or rejected, do not call it again: tell the person that they can allow it in the permission prompt, or archive the session themselves from the sidebar, and stop there. With any other answer, or if `gh` failed, do not archive: the draft is in this session.
 
 **Outside a fork:** do not archive anything. Show the link (or, with "Descartar", say that nothing was created) and go on with what you were doing.
