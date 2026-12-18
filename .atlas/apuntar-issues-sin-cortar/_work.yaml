@@ -1,5 +1,6 @@
 phase: review
 design_review: hecha 2026-12-18
+review: hecha 2026-12-18
 parts:
   01-los-dos-comandos:
     status: closed
