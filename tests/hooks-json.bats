@@ -71,3 +71,10 @@ check() { # event script matcher
     [ -x "$PLUGIN_ROOT/scripts/hooks/$s" ]
   done
 }
+
+@test "modules: the mod, at the top level beside hooks" {
+  [ "$(jq -c '.modules' "$(F)")" = '["./commands.ts"]' ]
+  [ "$(jq -c '[keys[]] | sort' "$(F)")" = '["hooks","modules"]' ]
+  [ "$(jq '.hooks | has("modules")' "$(F)")" = false ]
+  [ -f "$PLUGIN_ROOT/hooks/commands.ts" ]
+}
